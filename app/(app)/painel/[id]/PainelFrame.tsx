@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 // a página avisa (window.PAINEL_VENCIDO) e esta tela pede a renovação em segundo plano (POST /api/renovar), mostrando "atualizando" com
 // quanto falta (estimado pelo tempo das últimas vezes) e recarregando o quadro quando termina.
 
-type JanelaDoPainel = Window & { PAINEL_VENCIDO?: boolean; PAINEL_PREVISTO_S?: number };
+type JanelaDoPainel = Window & { PAINEL_VENCIDO?: boolean; PAINEL_PREVISTO_S?: number; PAINEL_TELA_UNICA?: boolean };
 
 type Andamento = { decorrido_s: number; previsto_s: number };
 
@@ -66,6 +66,11 @@ export function PainelFrame({ src, titulo, painelId }: { src: string; titulo: st
     const ajustar = () => {
       const corpo = quadro.contentDocument?.body;
       if (!corpo) return;
+      // painel de uma tela só (sem rolagem): o quadro ocupa a altura da tela e o painel se encaixa nela
+      if ((quadro.contentWindow as JanelaDoPainel | null)?.PAINEL_TELA_UNICA) {
+        quadro.style.height = "";
+        return;
+      }
       // a altura do corpo (e não a do documento, que nunca encolhe abaixo do quadro): assim o quadro também diminui
       quadro.style.height = `${Math.ceil(corpo.getBoundingClientRect().height)}px`;
     };

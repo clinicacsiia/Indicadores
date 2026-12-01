@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="tela-unica">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,62 +8,103 @@
 __CSS__
 </style>
 <style>
-/* ===== Faturamento: painel de uma tela so (grade de cartoes compactos) ===== */
-.painel-unico .wrap { padding-top: 20px; padding-bottom: 32px; max-width: 1440px; }
-.painel-unico .page-head { margin-bottom: 12px; }
-.painel-unico .page-title { font-size: clamp(24px, 3vw, 30px); }
-.painel-unico .page-lede, .painel-unico .sub { font-size: 13px; }
-.painel-unico .toolbar { padding: 10px 14px; margin-bottom: 12px; }
-.painel-unico .periodo-ativo { margin: 0; font-size: 13px; }
-.painel-unico .tier { margin-top: 28px; }
-.painel-unico .tier:first-of-type { margin-top: 0; }
-.painel-unico .tier:first-of-type > .tier-h { display: none; }
-.dash-kpis .kpis { grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; }
-.dash-kpis .kpi { padding: 12px 14px 10px; border-radius: var(--radius); }
+/* ===== Faturamento: painel de uma tela so, sem rolagem. Cada cartao abre o detalhamento ao clicar ===== */
+html.tela-unica, html.tela-unica body { height: 100%; overflow: hidden; }
+.painel-unico .wrap { display: flex; flex-direction: column; height: 100%; max-width: none; padding: 12px 16px 14px; }
+.painel-unico .page-head { margin: 0 0 8px; flex: none; flex-wrap: nowrap; align-items: center; gap: 12px 20px; }
+.painel-unico .eyebrow { display: none; }
+.painel-unico .page-title { font-size: 22px; }
+.painel-unico .page-lede { display: none; }
+.painel-unico .page-head .acoes { flex-wrap: nowrap; margin-left: auto; }
+.painel-unico .toolbar { flex: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; align-items: flex-end; gap: 8px; }
+.painel-unico .range-form { margin: 0; gap: 8px; flex-wrap: nowrap; }
+.painel-unico .range-form .field { width: 138px; }
+.painel-unico .range-form .field-label { display: none; }
+.painel-unico select, .painel-unico input[type=date], .painel-unico .btn { min-height: 34px; }
+.painel-unico #periodo-ativo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.painel-unico .periodo-aviso, .painel-unico .aviso { flex: none; margin: 0 0 8px; padding: 6px 12px; font-size: 13px; }
+.painel-unico .aviso[hidden], .painel-unico .periodo-aviso[hidden] { display: none; }
+.painel-unico details.ajuda { display: none; }
+.painel-unico main#conteudo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.painel-unico .tier { margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.painel-unico .tier > .tier-h { display: none; }
+.dash { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.dash-kpis .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.dash-kpis .kpi { padding: 9px 12px 8px; border-radius: var(--radius); min-width: 0; }
 .dash-kpis .kpi.destaque { grid-column: auto; }
-.dash-kpis .kpi-rot { font-size: 12.5px; }
-.dash-kpis .kpi-num, .dash-kpis .kpi.destaque .kpi-num { font-size: 24px; margin-top: 2px; }
-.dash-kpis .kpi-comp { font-size: 12.5px; margin-top: 4px; }
-.dash-kpis .kpi-sub { font-size: 12px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; margin-top: 12px; align-items: stretch; }
-.dcard { margin: 0; padding: 14px 16px; border: 1px solid var(--grid); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); min-width: 0; }
-.dcard h2 { font-size: 15px; margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.dcard h2 small { font-family: var(--font-body); font-weight: 400; font-size: 12px; color: var(--muted); }
-.dcard .nota { font-size: 12px; margin: 8px 0 0; }
-.dcard .vazio { margin: 8px 0 0; }
-.dcard .sub-tit { margin: 12px 0 0; font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.dcard .barras { gap: 5px; margin-top: 8px; }
-.dcard .sub-tit + .barras, .dcard .sub-tit + .empilhada { margin-top: 6px; }
-.dcard .barra { font-size: 13px; gap: 8px; }
-.dcard .barra-area { height: 20px; }
-.dcard .pag { margin-top: 6px; font-size: 12px; }
-.dcard .donut { margin-top: 6px; gap: 8px 18px; }
-.dcard .donut svg { width: 108px; height: 108px; }
-.dcard .donut-leg { min-width: 0; gap: 5px; font-size: 13px; }
-.c-quem .donut, .c-onde .donut { flex-direction: column; align-items: flex-start; }
-.c-quem .donut-leg, .c-onde .donut-leg { width: 100%; flex: none; }
-.dcard .pag .btn-mini { white-space: nowrap; }
-.dash-kpis .delta { white-space: normal; }
-.dcard .grafico { margin-top: 4px; }
-.dcard .tab-wrap { margin-top: 8px; max-height: 330px; overflow: auto; }
-.dcard th, .dcard td { padding: 6px 7px; font-size: 13px; }
-.dcard thead th { font-size: 11px; }
-.dcard .alertas { margin-top: 8px; gap: 10px; }
-.dcard .alerta p { font-size: 13px; }
-.dcard .chip { min-width: 0; font-size: 12px; }
-.dcard .empilhada-leg { font-size: 12px; }
-.minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-.mini { border-left: 3px solid var(--accent-soft); padding: 2px 0 2px 10px; min-width: 0; }
-.mini-rot { font-size: 12px; color: var(--ink2); font-weight: 600; }
-.mini-num { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
-.mini-sub { font-size: 12px; color: var(--ink2); }
+.dash-kpis .kpi-rot { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-kpis .kpi-num, .dash-kpis .kpi.destaque .kpi-num { font-size: 22px; margin-top: 1px; white-space: nowrap; }
+.dash-kpis .kpi-comp { font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-kpis .kpi-sub { display: none; }
+.dash-kpis .kpi.destaque .kpi-sub { display: block; font-size: 11.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-kpis .delta { white-space: nowrap; }
+.dash-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dash-grid > .c-conv { min-width: 0; }
+.dcard { margin: 0; padding: 10px 12px; border: 1px solid var(--grid); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.dcard[data-d] { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.dcard[data-d]:hover, .dcard[data-d]:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow-sm); outline: none; }
+.dcard h2 { flex: none; font-size: 14px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.dcard h2 small { font-family: var(--font-body); font-weight: 400; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.dcard[data-d] h2::after { content: "Detalhar ›"; margin-left: auto; font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--accent); opacity: 0; transition: opacity .15s; }
+.dcard[data-d]:hover h2::after, .dcard[data-d]:focus-visible h2::after { opacity: 1; }
+.dcorpo { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.dcard .nota { font-size: 11.5px; margin: 6px 0 0; line-height: 1.35; }
+.dcard .vazio { margin: 6px 0 0; font-size: 13px; }
+.dcard .sub-tit { margin: 6px 0 0; font-family: var(--font-body); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dcard .barras { gap: 4px; margin-top: 6px; }
+.dcard .sub-tit + .barras { margin-top: 3px; }
+.dcard .barra { font-size: 12.5px; gap: 8px; }
+.dcard .barra-area { height: 18px; }
+.dcard .barra-fill { height: 12px; }
+.dcard .pag { display: none; }
+.dcard .donut { margin-top: 2px; gap: 6px 14px; flex-wrap: nowrap; }
+.dcard .donut svg { width: 92px; height: 92px; }
+.dcard .donut-leg { min-width: 0; gap: 3px; font-size: 12px; }
+.dcard .donut-leg .v small { display: none; }
+.dcard .grafico { margin-top: 0; max-height: 100%; }
+.dcard table { font-size: 12px; }
+.dcard th, .dcard td { padding: 4px 5px; font-size: 12px; }
+.dcard td:first-child { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+.dcard .tab-wrap table { table-layout: auto; }
+.dcard thead th { font-size: 10px; }
+.dcard .tab-wrap { margin-top: 4px; overflow: hidden; }
+.dcard .alertas { margin: 4px 0 0; gap: 8px; }
+.dcard .alerta { padding: 0 0 0 10px; }
+.dcard .alerta .tit { font-size: 13px; }
+.dcard .alerta p { font-size: 12px; margin: 1px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dcard .chip { min-width: 0; font-size: 0; gap: 0; }
+.dcard .chip svg { width: 16px; height: 16px; }
+.minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-top: 4px; }
+.mini { border-left: 3px solid var(--accent-soft); padding: 1px 0 1px 8px; min-width: 0; }
+.mini.alerta { border-left-color: var(--crit); }
+.mini-rot { font-size: 11px; color: var(--ink2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-num { font-family: var(--font-display); font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.mini-sub { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-sub b { color: var(--ink); }
-.c-ritmo { grid-column: span 5; } .c-funil { grid-column: span 4; } .c-quem { grid-column: span 3; }
-.c-conv { grid-column: span 5; } .c-onde { grid-column: span 3; } .c-posicao { grid-column: span 4; }
-.c-prazos { grid-column: span 5; } .c-cancel { grid-column: span 3; } .c-alertas { grid-column: span 4; }
-@media (max-width: 1180px) { .c-ritmo, .c-conv, .c-prazos { grid-column: span 12; } .c-funil, .c-quem, .c-onde, .c-posicao, .c-cancel, .c-alertas { grid-column: span 6; } }
-@media (max-width: 700px) { .dash-grid > .dcard { grid-column: span 12; } .minis { grid-template-columns: 1fr; } }
-@media print { .dcard { break-inside: avoid; box-shadow: none; } }
+.modal-painel { width: min(1040px, 94vw); }
+.modal-corpo details.acord > summary { padding: 10px 4px; }
+.modal-corpo .sub-tit { margin: 14px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-family: var(--font-body); }
+.modal-corpo .sub-tit:first-child { margin-top: 0; }
+/* telas baixas (notebook): menos texto de apoio, para ainda caber sem rolar */
+@media (max-height: 760px) {
+  .dcard .nota { display: none; }
+  .dcard .donut svg { width: 76px; height: 76px; }
+  .dcard .alerta:nth-child(n+3) { display: none; }
+  .dcard .barras { gap: 3px; margin-top: 3px; }
+  .dcard .sub-tit { margin-top: 3px; }
+  .minis { gap: 4px 10px; }
+  .mini-num { font-size: 15px; }
+}
+/* telas pequenas: sem o encaixe numa tela so, os cartoes empilham e a pagina rola */
+@media (max-width: 1000px), (max-height: 560px) {
+  html.tela-unica, html.tela-unica body { height: auto; overflow: auto; }
+  .painel-unico .wrap { height: auto; }
+  .painel-unico .page-head, .painel-unico .toolbar, .painel-unico .range-form { flex-wrap: wrap; }
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+  .dcard { overflow: visible; }
+}
+@media (max-width: 640px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } }
+@media print { html.tela-unica, html.tela-unica body { height: auto; overflow: visible; } .dcard { break-inside: avoid; box-shadow: none; } }
 </style>
 </head>
 <body class="painel-unico">
@@ -143,7 +184,7 @@ function kpisHtml(m, prev) {   // prev: mes (ou periodo) anterior, so para razoe
   const dTicket = prev ? varPct(k.ticket, prev.kpi.ticket) : null;
   const vencPct = ab.total ? ab.vencido_valor / ab.total * 100 : 0;
   return `<div class="kpis">
-    ${kpi(`Produção (receita produzida) em ${esc(m.rotulo)}`, brlc(k.receita), { destaque: 1, titulo: brl(k.receita), comp: compProducao, sub: subProducao })}
+    ${kpi(`Produção em ${esc(m.rotulo)}`, brlc(k.receita), { destaque: 1, titulo: brl(k.receita), comp: compProducao, sub: subProducao })}
     ${kpi('Faturas em aberto (hoje)', brlc(ab.total), { titulo: brl(ab.total), comp: ab.vencido_valor ? `<span class="delta desce">${brlc(ab.vencido_valor)} vencido</span> (${pct(vencPct, 0)} do total)` : '<span class="delta sobe">Nada vencido</span>', sub: `${num(ab.qtd)} fatura(s)${ab.vencido_qtd ? ` · ${num(ab.vencido_qtd)} vencida(s)` : ''}` })}
     ${ae ? kpi('Faturas a enviar (hoje)', brlc(ae.valor), { titulo: brl(ae.valor), comp: ae.acima_atencao.qtd ? `<span class="delta desce">${num(ae.acima_atencao.qtd)} esperando há mais de ${ae.limite_atencao} dias</span>` : `<span class="delta sobe">Nenhuma esperando há mais de ${ae.limite_atencao} dias</span>`, sub: `${num(ae.qtd)} fatura(s) emitidas e não enviadas` }) : ''}
     ${fr.tem && fr.produzido ? kpi('Produzido ainda sem fatura', brlc(fr.falta), { titulo: brl(fr.falta), comp: `<b>${pct(fr.pct_falta, 0)}</b> dos ${brlc(fr.produzido)} produzidos`, sub: `convênios em ${esc(fr.rotulo)}` }) : ''}
@@ -156,33 +197,31 @@ function kpisHtml(m, prev) {   // prev: mes (ou periodo) anterior, so para razoe
 const ehResto = n => /^(demais|outros)/i.test(n);   // linha "Demais ..." que o gerador cria para o que passou do top: fica por ultimo
 
 // ====================== PAINEL DE UMA TELA SO ======================
-// Tudo o que importa cabe numa tela: faixa de numeros no alto, graficos lado a lado e as tabelas principais.
-// As tabelas completas continuam no fim, recolhidas (secao "Detalhes").
-const card = (titulo, corpo, o = {}) => `<section class="dcard ${o.classe || ''}"><h2>${titulo}${o.dica ? `<small>${o.dica}</small>` : ''}</h2>${corpo}</section>`;
+// Tudo cabe numa tela, sem rolar. Cada cartao e um resumo: clicar nele abre o detalhamento (tabelas e listas completas) numa janela.
+const card = (titulo, corpo, o = {}) => `<section class="dcard ${o.classe || ''}"${o.d ? ` data-d="${o.d}" tabindex="0" role="button" aria-label="${esc('Ver detalhes: ' + titulo.replace(/<[^>]+>/g, ''))}"` : ''}><h2>${titulo}${o.dica ? `<small>${o.dica}</small>` : ''}</h2><div class="dcorpo">${corpo}</div></section>`;
+const sem = t => `<p class="vazio">${t}</p>`;
 
-// ritmo: receita acumulada no mes x mes anterior; periodo de varios meses: a receita de cada mes
 function ritmoCard(m) {
   if (m.periodo) {
     const ms = (m.meses_do_periodo || []).map(y => D.meses[y]).filter(x => x && x.tem_dados);
-    if (ms.length < 2) return '';
+    if (ms.length < 2) return card('Produção', sem('Sem meses para comparar.'), { classe: 'c-ritmo' });
     return card('Produção mês a mês', barras(ms.map(x => ({ rotulo: x.rotulo, valor: x.kpi.receita, texto: brlc(x.kpi.receita), extra: x.fechado ? '' : 'parcial',
-      tip: `${x.rotulo}\n${brl(x.kpi.receita)}${x.fechado ? '' : '\nmês ainda em andamento'}` })), '', '30%'), { classe: 'c-ritmo' });
+      tip: `${x.rotulo}\n${brl(x.kpi.receita)}${x.fechado ? '' : '\nmês ainda em andamento'}` })), '', '30%', { porPagina: 6 }), { classe: 'c-ritmo' });
   }
-  if (!m.tem_dados) return '';
+  if (!m.tem_dados) return card('Ritmo da produção', sem('Sem dados neste mês.'), { classe: 'c-ritmo' });
   const dias = m.dias, N = dias.length;
   const tipX = x => { const d = dias.find(z => z.d === x);
     return `Dia ${d.d}${d.parcial ? ' (hoje, parcial)' : ''}\n${m.rotulo}: ${d.acum == null ? '—' : brl(d.acum) + ' acumulado' + (d.v ? ' (dia: ' + brl(d.v) + ')' : '')}` + (m.tem_ant ? `\n${m.rotulo_ant}: ${brl(d.acum_ant)} acumulado` : ''); };
-  const g = linhas({ W: 560, H: 190, mr: 96, mt: 22, fmt: brlc, aria: 'Produção acumulada por dia no mês e no mês anterior', xRot: [1, 5, 10, 15, 20, 25, N].map(d => ({ x: d, t: String(d) })), tipX,
+  const g = linhas({ W: 430, H: 300, mr: 88, mt: 20, mb: 22, fmt: brlc, aria: 'Produção acumulada por dia no mês e no mês anterior', xRot: [1, 10, 20, N].map(d => ({ x: d, t: String(d) })), tipX,
     series: [
       ...(m.tem_ant ? [{ nome: m.rotulo_ant, cor: 'var(--neutro-2)', traco: true, pontos: dias.map(d => ({ x: d.d, y: d.acum_ant })) }] : []),
       { nome: m.rotulo, cor: 'var(--accent)', principal: true, pontos: dias.map(d => ({ x: d.d, y: d.acum })) }] });
-  return card('Ritmo da produção no mês', g, { classe: 'c-ritmo', dica: m.tem_ant ? 'linha tracejada = mês anterior' : '' });
+  return card('Ritmo da produção', g, { classe: 'c-ritmo', d: 'ritmo', dica: m.tem_ant ? 'tracejado = mês anterior' : '' });
 }
 
-// do produzido a fatura, enviada e recebida (mes fechado)
 function funilCard(m) {
   const f = m.funil_ref;
-  if (!f || !f.tem || !f.produzido) return card('Do produzido à fatura', '<p class="vazio">Sem convênios com produção para acompanhar.</p>', { classe: 'c-funil' });
+  if (!f || !f.tem || !f.produzido) return card('Do produzido à fatura', sem('Sem convênios com produção para acompanhar.'), { classe: 'c-funil' });
   const base = f.produzido;
   const item = (rotulo, v, tip) => ({ rotulo, valor: v, texto: brlc(v), extra: pct(v / base * 100, 0), tip: `${rotulo}\n${brl(v)} (${pct(v / base * 100, 1)} do produzido)\n${tip}` });
   const grafico = barras([
@@ -192,82 +231,90 @@ function funilCard(m) {
     item('Recebido', f.recebido, 'Baixas registradas no Klingo (relatório Controle por Convênio).'),
   ], '', '26%', { destaque: 0 });
   return card('Do produzido à fatura', grafico +
-    `<p class="nota">Convênios em <b>${esc(f.rotulo)}</b>: faltam faturar <b>${brlc(f.falta)}</b> (${pct(f.pct_falta, 0)}); <b>${brlc(f.a_enviar)}</b> já emitidos esperam envio.${m.fechado ? '' : ` ${esc(m.rotulo)} ainda está em andamento, por isso vale o último mês fechado.`}</p>`, { classe: 'c-funil' });
+    `<p class="nota">${esc(f.rotulo)}: faltam faturar <b>${brlc(f.falta)}</b> (${pct(f.pct_falta, 0)}); <b>${brlc(f.a_enviar)}</b> esperam envio.</p>`, { classe: 'c-funil', d: 'funil', dica: esc(f.rotulo) });
 }
 
-// quem paga: particular x convenios e o ranking de convenios
+// legenda enxuta: donut + as maiores fatias; o restante fica no detalhamento
+const tipoBarra = i => ({ rotulo: bonito(i.nome), valor: i.valor, texto: brlc(i.valor), extra: pct(i.pct, 0), tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` });
+const semResto = l => [...l.filter(i => !ehResto(i.nome)), ...l.filter(i => ehResto(i.nome))];
 function pagadorCard(m) {
-  const tipo = i => ({ rotulo: bonito(i.nome), valor: i.valor, texto: brlc(i.valor), extra: pct(i.pct), tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` });
   const part = m.pagadores.filter(i => /^particular$/i.test(i.nome)), conv = m.pagadores.filter(i => !/^particular$/i.test(i.nome));
-  const convOrd = [...conv.filter(i => !ehResto(i.nome)), ...conv.filter(i => ehResto(i.nome))];
   const fatias = [{ rotulo: 'Particular', valor: soma(part, i => i.valor) }, { rotulo: 'Convênios', valor: soma(conv, i => i.valor) }];
   return card('Quem paga', donut(fatias, { fmt: brlc, centro: { num: rotEixo(m.kpi.receita), rot: 'produzidos' } }) +
-    barras(convOrd.map(tipo), 'Nenhum convênio no mês.', '40%', { porPagina: 5 }), { classe: 'c-quem' });
+    barras(semResto(conv).map(tipoBarra), 'Nenhum convênio no mês.', '38%', { porPagina: 3 }), { classe: 'c-quem', d: 'quem' });
 }
-
-// onde a producao e gerada: unidade e categoria de exame
 function ondeCard(m) {
-  const tipo = i => ({ rotulo: bonito(i.nome), valor: i.valor, texto: brlc(i.valor), extra: pct(i.pct), tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` });
-  const cats = [...m.categorias.filter(i => !ehResto(i.nome)), ...m.categorias.filter(i => ehResto(i.nome))];
-  return card('Onde a produção é gerada', donut(m.unidades.map(i => ({ rotulo: bonito(i.nome), valor: i.valor, tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` })), { fmt: brlc, centro: { num: rotEixo(m.kpi.receita), rot: 'por unidade' } }) +
-    `<h3 class="sub-tit">Por categoria de exame</h3>` + barras(cats.map(tipo), 'Sem categorias.', '40%', { porPagina: 5 }), { classe: 'c-onde' });
+  return card('Onde se produz', donut(m.unidades.map(i => ({ rotulo: bonito(i.nome), valor: i.valor, tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` })), { fmt: brlc, centro: { num: rotEixo(m.kpi.receita), rot: 'por unidade' } }) +
+    barras(semResto(m.categorias).map(tipoBarra), 'Sem categorias.', '38%', { porPagina: 3 }), { classe: 'c-onde', d: 'onde', dica: 'unidade e exame' });
 }
 
-// tabela enxuta dos convenios: do produzido ao recebido e o que esta em aberto
 function conveniosCard(m) {
-  if (!m.convenios.length) return card('Convênios', '<p class="vazio">Sem convênios neste período.</p>', { classe: 'c-conv' });
+  if (!m.convenios.length) return card('Convênios', sem('Sem convênios neste período.'), { classe: 'c-conv' });
   const t = f => soma(m.convenios, x => x[f] || 0);
-  const linhas = m.convenios.slice(0, 8).map(c => [esc(bonito(c.nome)), brlc(c.produzido), c.recebido == null ? VAZIO : brlc(c.recebido), c.aberto == null ? VAZIO : brlc(c.aberto), c.vencido ? `<b>${brlc(c.vencido)}</b>` : VAZIO]);
-  const cols = [{ t: 'Convênio' }, { t: 'Produzido', n: 1 }, { t: 'Recebido', n: 1 }, { t: 'Em aberto', n: 1 }, { t: 'Vencido', n: 1 }];
-  const resto = m.convenios.length > 8 ? `<p class="nota">Mostrando os 8 maiores de ${m.convenios.length}: a lista completa está em “Detalhes”.</p>` : '';
-  return card('Convênios', tabela(cols, linhas, ['Total', brlc(t('produzido')), brlc(t('recebido')), brlc(t('aberto')), brlc(t('vencido'))]) + resto, { classe: 'c-conv', dica: `ordenado por produção em ${esc(m.rotulo)}` });
+  const linhas = m.convenios.slice(0, 5).map(c => [esc(bonito(c.nome)), brlc(c.produzido), c.vencido ? `<b class="ruim">${brlc(c.vencido)}</b>` : VAZIO]);
+  const cols = [{ t: 'Convênio' }, { t: 'Produzido', n: 1 }, { t: 'Vencido', n: 1 }];
+  return card('Convênios', tabela(cols, linhas, ['Total', brlc(t('produzido')), brlc(t('vencido'))]), { classe: 'c-conv', d: 'conv', dica: m.convenios.length > 5 ? `5 de ${m.convenios.length}` : '' });
 }
 
-// posicao de hoje: faturas em aberto por vencimento e faturas esperando envio
 function posicaoCard() {
   const ab = D.aberto, fg = D.faturas, a = fg.tem ? fg.a_enviar : null;
-  const faixas = (lista, comTip) => barras(lista.map(f => ({ rotulo: f.rotulo, valor: f.valor, texto: brlc(f.valor), extra: f.qtd + ' fat.', cor: f.cor, tip: `${f.rotulo}${comTip}\n${brl(f.valor)} em ${f.qtd} fatura(s)` })), '', '30%');
+  const faixas = (lista, comTip) => barras(lista.map(f => ({ rotulo: f.rotulo, valor: f.valor, texto: brlc(f.valor), extra: f.qtd + ' fat.', cor: f.cor, tip: `${f.rotulo}${comTip}\n${brl(f.valor)} em ${f.qtd} fatura(s)` })), '', '32%', { porPagina: 4 });
   const partes = [];
   if (ab.qtd) partes.push(`<h3 class="sub-tit">Em aberto, por vencimento</h3>${faixas(ab.faixas, '')}`);
-  if (a && a.qtd) partes.push(`<h3 class="sub-tit">A enviar, há quanto tempo esperam</h3>${faixas(a.faixas, ' desde a emissão')}`);
-  return card('Faturas em aberto (hoje)', partes.length ? partes.join('') : '<p class="vazio">Nenhuma fatura em aberto ou esperando envio.</p>', { classe: 'c-posicao', dica: dataBR(D.hoje) });
+  if (a && a.qtd) partes.push(`<h3 class="sub-tit">A enviar, há quanto tempo</h3>${faixas(a.faixas, ' desde a emissão')}`);
+  return card('Faturas em aberto', partes.length ? partes.join('') : sem('Nenhuma fatura em aberto ou esperando envio.'), { classe: 'c-posicao', d: 'posicao', dica: 'hoje' });
 }
 
-// prazos: os tres tempos do ciclo e, quando houver, o SUS
 function prazosCard() {
   const fg = D.faturas;
-  if (!fg.tem || !fg.prazos.qtd) return '';
-  const p = fg.prazos;
+  if (!fg.tem) return card('Prazos e cancelamentos', sem('Sem faturas emitidas.'), { classe: 'c-prazos' });
+  const p = fg.prazos, c = fg.cancelamento;
   const dias = v => v == null ? '—' : (v < 1 ? 'No mesmo dia' : num(v, 0) + (Math.round(v) === 1 ? ' dia' : ' dias'));
-  const mini = (rot, val, sub) => `<div class="mini"><div class="mini-rot">${rot}</div><div class="mini-num">${val}</div><div class="mini-sub">${sub}</div></div>`;
-  const etapas = `<div class="minis">
-    ${mini('Fim do período → emissão', dias(p.fim_emissao), 'mediana')}
-    ${mini('Emissão → envio', dias(p.emissao_envio), `<b>${pct(p.no_mesmo_dia, 0)}</b> saem no mesmo dia`)}
-    ${mini('Envio → vencimento', dias(p.pagamento), p.pagamento_pond != null ? `ponderado: <b>${num(p.pagamento_pond, 0)} dias</b>` : 'mediana')}</div>`;
-  const mkOp = o => ({ rotulo: bonito(o.nome), valor: o.mediana, texto: num(o.mediana, 0) + ' dias', extra: `${o.qtd} fat.`,
-    tip: `${bonito(o.nome)}\nVence ${num(o.mediana, 0)} dias após o envio (mediana)\nVariação: ${o.minimo} a ${o.maximo} dias\n${o.qtd} fatura(s) · ${brl(o.valor)}` });
-  return card('Prazos: quanto tempo o dinheiro demora', etapas + `<h3 class="sub-tit">Prazo de pagamento por convênio</h3>` + barras(p.por_operadora.map(mkOp), '', '34%', { porPagina: 4 }), { classe: 'c-prazos', dica: `${num(p.qtd)} faturas enviadas` });
-}
-
-// emissao e cancelamentos (+ SUS, quando acompanhado)
-function cancelCard() {
-  const fg = D.faturas;
-  if (!fg.tem) return '';
-  const c = fg.cancelamento;
-  const conv = barras(c.por_convenio.map(o => ({ rotulo: bonito(o.nome), valor: o.pct, texto: pct(o.pct, 0), extra: `${o.canceladas} de ${o.total}`,
-    tip: `${bonito(o.nome)}\n${o.canceladas} de ${o.total} faturas canceladas (${pct(o.pct, 0)})` })), 'Nenhum convênio com cancelamentos.', '34%', { porPagina: 4 });
-  const s = fg.sus && fg.sus.tem ? fg.sus : null;
-  const sus = s && s.meses.length ? (() => {
-    const mm = s.meses[s.meses.length - 1];
-    return `<h3 class="sub-tit">${esc(s.nomes.map(bonito).join(' / '))} · ${esc(mm.rotulo)}</h3>` + empilhada([
-      { rotulo: 'Enviadas', valor: mm.enviadas, cor: 'var(--s1)' }, { rotulo: 'A enviar', valor: mm.a_enviar, cor: 'var(--warn)' }, { rotulo: 'Canceladas', valor: mm.canceladas, cor: 'var(--neutro-3)' }], v => num(v));
-  })() : '';
-  return card('Emissão e cancelamentos', `<p class="nota"><b>${num(c.canceladas)}</b> de ${num(c.total)} faturas emitidas foram canceladas (<b>${pct(c.pct, 0)}</b>).</p>` + conv + sus, { classe: 'c-cancel' });
+  const mini = (rot, val, sub, cls = '') => `<div class="mini ${cls}"><div class="mini-rot">${rot}</div><div class="mini-num">${val}</div><div class="mini-sub">${sub}</div></div>`;
+  const s = fg.sus && fg.sus.tem && fg.sus.meses.length ? fg.sus : null;
+  const mm = s ? s.meses[s.meses.length - 1] : null;
+  const minis = `<div class="minis">
+    ${p.qtd ? mini('Fim do período → emissão', dias(p.fim_emissao), 'mediana') : ''}
+    ${p.qtd ? mini('Emissão → envio', dias(p.emissao_envio), `<b>${pct(p.no_mesmo_dia, 0)}</b> no mesmo dia`) : ''}
+    ${p.qtd ? mini('Envio → vencimento', dias(p.pagamento), p.pagamento_pond != null ? `ponderado: <b>${num(p.pagamento_pond, 0)} dias</b>` : 'mediana') : ''}
+    ${mini('Faturas canceladas', pct(c.pct, 0), `<b>${num(c.canceladas)}</b> de ${num(c.total)} emitidas`, c.pct > 20 ? 'alerta' : '')}</div>`;
+  const sus = mm ? `<p class="nota"><b>${esc(s.nomes.map(bonito).join(' / '))}</b> em ${esc(mm.rotulo)}: ${num(mm.enviadas)} enviadas · ${num(mm.a_enviar)} a enviar · ${num(mm.canceladas)} canceladas.</p>` : '';
+  return card('Prazos e cancelamentos', minis + sus, { classe: 'c-prazos', d: 'prazos', dica: p.qtd ? `${num(p.qtd)} faturas enviadas` : '' });
 }
 
 function alertasCard(m, ym) {
-  return card('O que merece atenção', alertasTopo(m.alertas, ym, 3), { classe: 'c-alertas', dica: 'do mais urgente ao menos' });
+  const n = m.alertas.length;
+  const mostra = m.alertas.slice(0, 3).map(a => `<li class="alerta n-${a.nivel}">${chip(a.nivel)}<div><span class="tit">${esc(a.titulo)}</span><p>${a.texto}</p></div></li>`).join('');
+  const corpo = n ? `<ul class="alertas">${mostra}</ul>${n > 3 ? `<p class="nota">+ ${n - 3} alerta(s) no detalhamento.</p>` : ''}`
+    : `<ul class="alertas"><li class="alerta n-ok">${chip('ok')}<div><span class="tit">Nada fora do normal</span><p>Nenhum ponto de atenção encontrado.</p></div></li></ul>`;
+  return card('O que merece atenção', corpo, { classe: 'c-alertas', d: 'alertas', dica: n ? `${n} alerta(s)` : '' });
 }
+
+// ---- detalhamento: cada cartao abre as tabelas e listas completas do seu assunto
+const DETALHE = {
+  ritmo: { t: 'Produção dia a dia', g: ['ritmo'] },
+  funil: { t: 'Do produzido à fatura, por convênio', g: ['funil'] },
+  quem: { t: 'Quem paga: todos os convênios', g: ['conv'], extra: m => `<h3 class="sub-tit">Produção por pagador</h3>${barras(semResto(m.pagadores).map(tipoBarra), '', '30%', { porPagina: 12 })}` },
+  onde: { t: 'Onde a produção é gerada', g: ['onde'], extra: m => `<h3 class="sub-tit">Por unidade</h3>${barras(m.unidades.map(tipoBarra), 'Sem unidades.', '30%', { porPagina: 12 })}<h3 class="sub-tit">Por categoria de exame</h3>${barras(semResto(m.categorias).map(tipoBarra), 'Sem categorias.', '30%', { porPagina: 12 })}` },
+  conv: { t: 'Convênios: do produzido ao recebido', g: ['conv'] },
+  posicao: { t: 'Faturas em aberto e a enviar', g: ['posicao'] },
+  prazos: { t: 'Prazos, cancelamentos e SUS', g: ['prazos'] },
+  alertas: { t: 'O que merece atenção', g: ['conf'], extra: (m, ym) => alertasHtml(m.alertas, ym) },
+};
+let ATUAL = null;
+function abrirDetalhe(chave) {
+  const d = DETALHE[chave];
+  if (!d || !ATUAL) return;
+  const itens = detalhes(ATUAL.m).filter(h => d.g.includes((h.match(/data-g="([^"]+)"/) || [])[1]));
+  modal(d.t, (d.extra ? d.extra(ATUAL.m, ATUAL.ym) : '') + itens.join('') || '<p class="vazio">Sem detalhes para mostrar.</p>');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('.dcard .pag, .dcard a, .dcard button')) return;
+  const c = e.target.closest('.dcard[data-d]'); if (c) abrirDetalhe(c.dataset.d);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.dcard[data-d]')) { e.preventDefault(); abrirDetalhe(e.target.dataset.d); }
+});
 
 
 function susDetalhe() {
@@ -305,18 +352,19 @@ function susDetalhe() {
 
 
 // ====================== DETALHES (tudo recolhido) ======================
+const ac = g => (t, c, o) => acordeao(t, c, o).replace('<details class="acord"', `<details class="acord" data-g="${g}" open`);
 function detalhes(m) {
   const itens = [];
   if (m.tem_dados && m.dias.length) {
     const dias = m.dias;
-    itens.push(acordeao('Produção por dia', tabela([{ t: 'Dia' }, { t: 'Produção do dia', n: 1 }, { t: 'Acumulado no mês', n: 1 }, { t: 'Acumulado em ' + m.rotulo_ant, n: 1 }],
+    itens.push(ac('ritmo')('Produção por dia', tabela([{ t: 'Dia' }, { t: 'Produção do dia', n: 1 }, { t: 'Acumulado no mês', n: 1 }, { t: 'Acumulado em ' + m.rotulo_ant, n: 1 }],
       dias.filter(d => d.v != null).map(d => [String(d.d) + (d.parcial ? ' (hoje, parcial)' : ''), brl(d.v), brl(d.acum), d.acum_ant == null ? '—' : brl(d.acum_ant)])), { dica: `${dias.filter(d => d.v != null).length} dias` }));
   }
   if (m.convenios.length) {
     const t = f => soma(m.convenios, x => x[f] || 0);
     const linhas = m.convenios.map(c => [esc(bonito(c.nome)), num(c.guias), brl(c.produzido), pct(c.pct), brlOu(c.recebido), brlOu(c.glosa), brlOu(c.saldo), brlOu(c.aberto), c.vencido ? `<b>${brl(c.vencido)}</b>` : VAZIO]);
     const cols = [{ t: 'Convênio' }, { t: 'Guias', n: 1 }, { t: 'Produzido', n: 1 }, { t: '% do total', n: 1 }, { t: 'Recebido', n: 1 }, { t: 'Glosa', n: 1 }, { t: 'A receber (saldo)', n: 1 }, { t: 'Faturas em aberto', n: 1 }, { t: 'Vencido', n: 1 }];
-    itens.push(acordeao('Convênios: do produzido ao recebido', `<p class="nota">Ordenado pelo que foi produzido em ${esc(m.rotulo)}. “Faturas em aberto” e “Vencido” mostram a posição de hoje, de todos os meses.</p>` +
+    itens.push(ac('conv')('Convênios: do produzido ao recebido', `<p class="nota">Ordenado pelo que foi produzido em ${esc(m.rotulo)}. “Faturas em aberto” e “Vencido” mostram a posição de hoje, de todos os meses.</p>` +
       tabela(cols, linhas, ['Total', num(t('guias')), brl(t('produzido')), '100%', brl(t('recebido')), brl(t('glosa')), brl(t('saldo')), brl(t('aberto')), brl(t('vencido'))]), { dica: `${m.convenios.length} convênios` }));
   }
   const f = m.funil_ref;
@@ -325,7 +373,7 @@ function detalhes(m) {
     const linha = c => [esc(bonito(c.nome)), brlz(c.produzido), brlz(c.faturado), c.pct_faturado == null ? VAZIO : pct(c.pct_faturado, 0), c.falta ? `<b>${brl(c.falta)}</b>` : VAZIO, brlz(c.a_enviar), c.faturas ? num(c.faturas) : VAZIO, c.canceladas ? num(c.canceladas) : VAZIO];
     const t = x => soma(f.por_convenio, c => c[x] || 0);
     const rodape = ['Total', brl(t('produzido')), brl(t('faturado')), pct(f.produzido ? t('faturado') / f.produzido * 100 : null, 0), brl(t('falta')), brl(t('a_enviar')), num(t('faturas')), num(t('canceladas'))];
-    itens.push(acordeao(`Do produzido à fatura, por convênio (${esc(f.rotulo)})`, `<p class="nota">Ordenado pelo que ainda falta faturar.</p>${tabela(cols, f.por_convenio.map(linha), rodape)}`, { dica: `${f.por_convenio.length} convênios` }));
+    itens.push(ac('funil')(`Do produzido à fatura, por convênio (${esc(f.rotulo)})`, `<p class="nota">Ordenado pelo que ainda falta faturar.</p>${tabela(cols, f.por_convenio.map(linha), rodape)}`, { dica: `${f.por_convenio.length} convênios` }));
   }
   const ab = D.aberto;
   if (ab.qtd) {
@@ -334,7 +382,7 @@ function detalhes(m) {
     const venc = ab.lista_vencidas.length ? `<h3 style="margin-top:20px">As ${ab.lista_vencidas.length} faturas vencidas mais antigas</h3>${tabela(
       [{ t: 'Convênio' }, { t: 'Nº do lote' }, { t: 'Emitida em' }, { t: 'Vencimento' }, { t: 'Atraso', n: 1 }, { t: 'Valor', n: 1 }],
       ab.lista_vencidas.map(x => [esc(bonito(x.convenio)), esc(x.lote || '—'), dataBR(x.fatura_em), dataBR(x.vencimento), x.dias + ' dias', brlOu(x.valor)]))}` : '';
-    itens.push(acordeao('Faturas em aberto: por convênio e vencidas', conv + venc, { dica: `${num(ab.qtd)} faturas · ${brlc(ab.total)}` }));
+    itens.push(ac('posicao')('Faturas em aberto: por convênio e vencidas', conv + venc, { dica: `${num(ab.qtd)} faturas · ${brlc(ab.total)}` }));
   }
   const fg = D.faturas;
   if (fg.tem && fg.a_enviar.qtd) {
@@ -345,35 +393,35 @@ function detalhes(m) {
       a.por_operadora.slice(0, 12).map(o => [esc(bonito(o.nome)), brl(o.valor), num(o.qtd), o.espera_max + (o.espera_max === 1 ? ' dia' : ' dias'), o.enviadas_antes ? num(o.enviadas_antes) : '<b>nenhuma</b>', o.prazo == null ? VAZIO : num(o.prazo) + ' dias']));
     const lista = a.lista.length ? `<h3 style="margin-top:20px">As ${a.lista.length} faturas esperando há mais tempo</h3>${tabela([{ t: 'Fatura', n: 1 }, { t: 'Convênio' }, { t: 'Emitida em' }, { t: 'Espera', n: 1 }, { t: 'Valor', n: 1 }, { t: 'Emitida por' }],
       a.lista.map(x => [num(x.id), esc(bonito(x.operadora)), dataBR(x.emitida), x.dias + (x.dias === 1 ? ' dia' : ' dias'), brl(x.valor), esc(x.usuario || '—')]))}` : '';
-    itens.push(acordeao('Faturas a enviar: por convênio e as mais antigas', `<p class="nota">Posição de hoje (${dataBR(D.hoje)}): faturas emitidas e ainda não enviadas ao convênio. É dinheiro já faturado cujo prazo de pagamento ainda não começou.${mesmoDia}${semValor} “Já enviadas” mostra se o convênio já recebeu alguma fatura.</p>${op}${lista}`, { dica: `${num(a.qtd)} faturas · ${brlc(a.valor)}` }));
+    itens.push(ac('posicao')('Faturas a enviar: por convênio e as mais antigas', `<p class="nota">Posição de hoje (${dataBR(D.hoje)}): faturas emitidas e ainda não enviadas ao convênio. É dinheiro já faturado cujo prazo de pagamento ainda não começou.${mesmoDia}${semValor} “Já enviadas” mostra se o convênio já recebeu alguma fatura.</p>${op}${lista}`, { dica: `${num(a.qtd)} faturas · ${brlc(a.valor)}` }));
   }
   if (fg.tem && fg.a_enviar.prazos_aprendidos.length) {
     const pa = fg.a_enviar.prazos_aprendidos;
     const poucos = pa.filter(x => x.amostras < 3).length;
-    itens.push(acordeao('Prazo de envio de cada convênio (aprendido do histórico)', `<p class="nota">O painel mede quanto cada convênio leva da emissão ao envio e só avisa quando uma fatura espera mais que o prazo habitual dele (média de dias × 1,3 + 7 dias; nunca menos de ${fg.a_enviar.limite_atencao}). Com poucas faturas enviadas vale o maior prazo que já aconteceu; um caso isolado muito acima do normal não entra na média, só entra se se repetir.${poucos ? ` <b>${poucos}</b> convênio(s) ainda têm menos de 3 faturas enviadas (pouco histórico).` : ''}</p>` +
+    itens.push(ac('prazos')('Prazo de envio de cada convênio (aprendido do histórico)', `<p class="nota">O painel mede quanto cada convênio leva da emissão ao envio e só avisa quando uma fatura espera mais que o prazo habitual dele (média de dias × 1,3 + 7 dias; nunca menos de ${fg.a_enviar.limite_atencao}). Com poucas faturas enviadas vale o maior prazo que já aconteceu; um caso isolado muito acima do normal não entra na média, só entra se se repetir.${poucos ? ` <b>${poucos}</b> convênio(s) ainda têm menos de 3 faturas enviadas (pouco histórico).` : ''}</p>` +
       tabela([{ t: 'Convênio' }, { t: 'Faturas enviadas', n: 1 }, { t: 'Prazo habitual (dias)', n: 1 }, { t: 'Maior até hoje', n: 1 }, { t: 'Avisa depois de', n: 1 }],
         pa.map(x => [esc(bonito(x.nome)), num(x.amostras) + (x.amostras < 3 ? ' (pouco histórico)' : ''), num(x.tipico, 1), num(x.maximo) + ' dias', num(x.atencao) + ' dias'])), { dica: `${pa.length} convênios` }));
   }
   if (fg.tem && fg.prazos.qtd) {
     const p = fg.prazos;
-    itens.push(acordeao('Prazo de pagamento: todos os convênios', tabela([{ t: 'Convênio' }, { t: 'Mediana (dias)', n: 1 }, { t: 'Mínimo', n: 1 }, { t: 'Máximo', n: 1 }, { t: 'Faturas', n: 1 }, { t: 'Valor', n: 1 }],
+    itens.push(ac('prazos')('Prazo de pagamento: todos os convênios', tabela([{ t: 'Convênio' }, { t: 'Mediana (dias)', n: 1 }, { t: 'Mínimo', n: 1 }, { t: 'Máximo', n: 1 }, { t: 'Faturas', n: 1 }, { t: 'Valor', n: 1 }],
       p.por_operadora.map(o => [esc(bonito(o.nome)), num(o.mediana, 0), num(o.minimo), num(o.maximo), num(o.qtd), brl(o.valor)])), { dica: `${p.por_operadora.length} convênios` }));
   }
   if (fg.tem) {
     const c = fg.cancelamento;
     const usu =tabela([{ t: 'Emitida por' }, { t: 'Emitidas', n: 1 }, { t: 'Canceladas', n: 1 }, { t: '%', n: 1 }, { t: 'Valor faturado', n: 1 }], c.por_usuario.map(u => [esc(u.nome), num(u.emitidas), num(u.canceladas), pct(u.pct, 0), brl(u.valor)]));
     const mes = tabela([{ t: 'Mês de emissão' }, { t: 'Emitidas', n: 1 }, { t: 'Canceladas', n: 1 }, { t: '%', n: 1 }], c.por_mes.map(x => [esc(x.rotulo), num(x.total), num(x.canceladas), pct(x.pct, 0)]));
-    itens.push(acordeao('Cancelamentos: por usuário e por mês', `<h3>Por usuário</h3>${usu}<h3 style="margin-top:20px">Por mês</h3>${mes}`, { dica: `${pct(c.pct, 0)} canceladas` }));
+    itens.push(ac('prazos')('Cancelamentos: por usuário e por mês', `<h3>Por usuário</h3>${usu}<h3 style="margin-top:20px">Por mês</h3>${mes}`, { dica: `${pct(c.pct, 0)} canceladas` }));
   }
   if (m.procedimentos.length) {
-    itens.push(acordeao('Procedimentos que mais produzem', tabela([{ t: 'Procedimento', txt: 1 }, { t: 'Categoria' }, { t: 'Qtd.', n: 1 }, { t: 'Produção', n: 1 }, { t: 'Ticket', n: 1 }],
+    itens.push(ac('onde')('Procedimentos que mais produzem', tabela([{ t: 'Procedimento', txt: 1 }, { t: 'Categoria' }, { t: 'Qtd.', n: 1 }, { t: 'Produção', n: 1 }, { t: 'Ticket', n: 1 }],
       m.procedimentos.map(p => [esc(bonito(p.nome)), esc(bonito(p.categoria || '')), num(p.qtd), brl(p.receita), p.ticket == null ? '—' : brl(p.ticket)])), { dica: `${m.procedimentos.length} procedimentos` }));
   }
   const susD = susDetalhe();
-  if (susD) itens.push(acordeao(`${esc(D.faturas.sus.nomes.map(bonito).join(' / '))}: mês a mês`, susD, { dica: 'ciclo das faturas' }));
+  if (susD) itens.push(ac('prazos')(`${esc(D.faturas.sus.nomes.map(bonito).join(' / '))}: mês a mês`, susD, { dica: 'ciclo das faturas' }));
   const conf = conferenciaHtml(m);
-  if (conf) itens.push(acordeao('Conferência entre relatórios', conf));
-  return itens.join('');
+  if (conf) itens.push(ac('conf')('Conferência entre relatórios', conf));
+  return itens;
 }
 function conferenciaHtml(m) {
   const cards = [];
@@ -398,17 +446,16 @@ function conferenciaHtml(m) {
 
 function render(ym) {
   const m = D.meses[ym];
+  ATUAL = { m, ym };
   $('conteudo').innerHTML =
-    tier('Resumo', m.periodo ? 'Os números do período e a receita de cada mês' : 'Os números do mês e o ritmo da receita',
+    tier('Resumo', 'Tudo numa tela: clique num cartão para ver o detalhamento',
       `<div class="dash">
         <div class="dash-kpis">${kpisHtml(m, anteriorDe(D, CHAVES, ym))}</div>
         <div class="dash-grid">
-          ${ritmoCard(m)}${funilCard(m)}${pagadorCard(m)}
-          ${conveniosCard(m)}${ondeCard(m)}${posicaoCard()}
-          ${prazosCard()}${cancelCard()}${alertasCard(m, ym)}
+          ${ritmoCard(m)}${funilCard(m)}${pagadorCard(m)}${ondeCard(m)}
+          ${conveniosCard(m)}${posicaoCard()}${prazosCard()}${alertasCard(m, ym)}
         </div>
-      </div>`) +
-    tier('Detalhes', 'Tabelas completas (clique para abrir)', `<section>${detalhes(m)}</section>`);
+      </div>`);
 }
 
 if (!CHAVES.length) {
@@ -416,6 +463,17 @@ if (!CHAVES.length) {
   $('mes').disabled = true;
 } else {
   iniciarPeriodo(D, render);
+}
+{   // filtro de periodo ao lado do botao Atualizar (uma linha so) e a ajuda numa janela
+  const acoes = document.querySelector('.page-head .acoes'), barra = $('toolbar');
+  if (acoes && barra) acoes.prepend(barra);
+  const aj = document.querySelector('details.ajuda');
+  if (acoes && aj) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Como ler';
+    b.addEventListener('click', () => modal('Como ler este painel', '<div class="ajuda-corpo">' + aj.querySelector('.corpo').innerHTML + '</div>'));
+    acoes.append(b);
+  }
+  window.PAINEL_TELA_UNICA = true;
 }
 iniciarAtualizacao(D.versao);
 </script>
