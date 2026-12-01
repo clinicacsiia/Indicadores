@@ -7,8 +7,66 @@
 <style>
 __CSS__
 </style>
+<style>
+/* ===== Faturamento: painel de uma tela so (grade de cartoes compactos) ===== */
+.painel-unico .wrap { padding-top: 20px; padding-bottom: 32px; max-width: 1440px; }
+.painel-unico .page-head { margin-bottom: 12px; }
+.painel-unico .page-title { font-size: clamp(24px, 3vw, 30px); }
+.painel-unico .page-lede, .painel-unico .sub { font-size: 13px; }
+.painel-unico .toolbar { padding: 10px 14px; margin-bottom: 12px; }
+.painel-unico .periodo-ativo { margin: 0; font-size: 13px; }
+.painel-unico .tier { margin-top: 28px; }
+.painel-unico .tier:first-of-type { margin-top: 0; }
+.painel-unico .tier:first-of-type > .tier-h { display: none; }
+.dash-kpis .kpis { grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; }
+.dash-kpis .kpi { padding: 12px 14px 10px; border-radius: var(--radius); }
+.dash-kpis .kpi.destaque { grid-column: auto; }
+.dash-kpis .kpi-rot { font-size: 12.5px; }
+.dash-kpis .kpi-num, .dash-kpis .kpi.destaque .kpi-num { font-size: 24px; margin-top: 2px; }
+.dash-kpis .kpi-comp { font-size: 12.5px; margin-top: 4px; }
+.dash-kpis .kpi-sub { font-size: 12px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; margin-top: 12px; align-items: stretch; }
+.dcard { margin: 0; padding: 14px 16px; border: 1px solid var(--grid); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); min-width: 0; }
+.dcard h2 { font-size: 15px; margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.dcard h2 small { font-family: var(--font-body); font-weight: 400; font-size: 12px; color: var(--muted); }
+.dcard .nota { font-size: 12px; margin: 8px 0 0; }
+.dcard .vazio { margin: 8px 0 0; }
+.dcard .sub-tit { margin: 12px 0 0; font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dcard .barras { gap: 5px; margin-top: 8px; }
+.dcard .sub-tit + .barras, .dcard .sub-tit + .empilhada { margin-top: 6px; }
+.dcard .barra { font-size: 13px; gap: 8px; }
+.dcard .barra-area { height: 20px; }
+.dcard .pag { margin-top: 6px; font-size: 12px; }
+.dcard .donut { margin-top: 6px; gap: 8px 18px; }
+.dcard .donut svg { width: 108px; height: 108px; }
+.dcard .donut-leg { min-width: 0; gap: 5px; font-size: 13px; }
+.c-quem .donut, .c-onde .donut { flex-direction: column; align-items: flex-start; }
+.c-quem .donut-leg, .c-onde .donut-leg { width: 100%; flex: none; }
+.dcard .pag .btn-mini { white-space: nowrap; }
+.dash-kpis .delta { white-space: normal; }
+.dcard .grafico { margin-top: 4px; }
+.dcard .tab-wrap { margin-top: 8px; max-height: 330px; overflow: auto; }
+.dcard th, .dcard td { padding: 6px 7px; font-size: 13px; }
+.dcard thead th { font-size: 11px; }
+.dcard .alertas { margin-top: 8px; gap: 10px; }
+.dcard .alerta p { font-size: 13px; }
+.dcard .chip { min-width: 0; font-size: 12px; }
+.dcard .empilhada-leg { font-size: 12px; }
+.minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.mini { border-left: 3px solid var(--accent-soft); padding: 2px 0 2px 10px; min-width: 0; }
+.mini-rot { font-size: 12px; color: var(--ink2); font-weight: 600; }
+.mini-num { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+.mini-sub { font-size: 12px; color: var(--ink2); }
+.mini-sub b { color: var(--ink); }
+.c-ritmo { grid-column: span 5; } .c-funil { grid-column: span 4; } .c-quem { grid-column: span 3; }
+.c-conv { grid-column: span 5; } .c-onde { grid-column: span 3; } .c-posicao { grid-column: span 4; }
+.c-prazos { grid-column: span 5; } .c-cancel { grid-column: span 3; } .c-alertas { grid-column: span 4; }
+@media (max-width: 1180px) { .c-ritmo, .c-conv, .c-prazos { grid-column: span 12; } .c-funil, .c-quem, .c-onde, .c-posicao, .c-cancel, .c-alertas { grid-column: span 6; } }
+@media (max-width: 700px) { .dash-grid > .dcard { grid-column: span 12; } .minis { grid-template-columns: 1fr; } }
+@media print { .dcard { break-inside: avoid; box-shadow: none; } }
+</style>
 </head>
-<body>
+<body class="painel-unico">
 <div class="wrap">
   <header class="page-head top">
     <div class="page-head-text">
@@ -41,7 +99,7 @@ __CSS__
         <li><b>Recebido, glosa e saldo</b> vêm do relatório Controle por Convênio e só aparecem quando o convênio foi baixado no Klingo.</li>
         <li><b>Comparação com o mês anterior:</b> em mês aberto, compara só os dias já completos (por isso só aparece a partir do 6º dia); em mês fechado, compara os totais. Setas verdes e vermelhas aparecem só nas comparações e nos alertas.</li>
         <li><b>Projeção:</b> média por dia útil (segunda a sábado, sem feriados do arquivo de Metas) vezes os dias úteis do mês. Só aparece com 3 dias úteis completos.</li>
-        <li><b>Como a página é organizada:</b> <b>Resumo</b> (números e o ritmo do mês), <b>Análise</b> (gráficos que cruzam convênio, fatura e prazo) e <b>Detalhes</b> (todas as tabelas, recolhidas: clique para abrir).</li>
+        <li><b>Como a página é organizada:</b> o quadro principal reúne, numa só tela, os números do mês, o ritmo da produção, o caminho do produzido ao recebido, quem paga, onde se produz, os convênios, as faturas em aberto, os prazos, os cancelamentos e os alertas. <b>Detalhes</b> (no fim) guarda as tabelas completas, recolhidas: clique para abrir.</li>
         <li><b>Atualização:</b> o botão <b>Atualizar agora</b> traz os dados mais recentes do Klingo e refaz os meses: o que mudou no Klingo muda aqui também, e os meses antigos continuam guardados.</li>
       </ul>
     </div>
@@ -95,84 +153,126 @@ function kpisHtml(m, prev) {   // prev: mes (ou periodo) anterior, so para razoe
   </div>`;
 }
 
-// ritmo: receita acumulada no mes x mes anterior (linha, rotulo na ponta, sem eixo de valores)
-// periodo de varios meses: no lugar do ritmo diario (que so existe dentro de um mes), a receita de cada mes
-function evolucaoPeriodoHtml(m) {
-  const ms = (m.meses_do_periodo || []).map(y => D.meses[y]).filter(x => x && x.tem_dados);
-  if (ms.length < 2) return '';
-  return `<section><h2>Produção mês a mês no período</h2><p class="nota">Produção (receita produzida) em cada mês de ${esc(m.rotulo)}.</p>${barras(ms.map(x => ({ rotulo: x.rotulo, valor: x.kpi.receita, texto: brlc(x.kpi.receita), extra: x.fechado ? '' : 'parcial',
-    tip: `${x.rotulo}\n${brl(x.kpi.receita)}${x.fechado ? '' : '\nmês ainda em andamento'}` })), '', '30%')}</section>`;
-}
-function ritmoHtml(m) {
-  if (m.periodo) return evolucaoPeriodoHtml(m);
-  const dias = m.dias, N = dias.length;
+const ehResto = n => /^(demais|outros)/i.test(n);   // linha "Demais ..." que o gerador cria para o que passou do top: fica por ultimo
+
+// ====================== PAINEL DE UMA TELA SO ======================
+// Tudo o que importa cabe numa tela: faixa de numeros no alto, graficos lado a lado e as tabelas principais.
+// As tabelas completas continuam no fim, recolhidas (secao "Detalhes").
+const card = (titulo, corpo, o = {}) => `<section class="dcard ${o.classe || ''}"><h2>${titulo}${o.dica ? `<small>${o.dica}</small>` : ''}</h2>${corpo}</section>`;
+
+// ritmo: receita acumulada no mes x mes anterior; periodo de varios meses: a receita de cada mes
+function ritmoCard(m) {
+  if (m.periodo) {
+    const ms = (m.meses_do_periodo || []).map(y => D.meses[y]).filter(x => x && x.tem_dados);
+    if (ms.length < 2) return '';
+    return card('Produção mês a mês', barras(ms.map(x => ({ rotulo: x.rotulo, valor: x.kpi.receita, texto: brlc(x.kpi.receita), extra: x.fechado ? '' : 'parcial',
+      tip: `${x.rotulo}\n${brl(x.kpi.receita)}${x.fechado ? '' : '\nmês ainda em andamento'}` })), '', '30%'), { classe: 'c-ritmo' });
+  }
   if (!m.tem_dados) return '';
-  const ult = [...dias].reverse().find(d => d.acum != null);
+  const dias = m.dias, N = dias.length;
   const tipX = x => { const d = dias.find(z => z.d === x);
     return `Dia ${d.d}${d.parcial ? ' (hoje, parcial)' : ''}\n${m.rotulo}: ${d.acum == null ? '—' : brl(d.acum) + ' acumulado' + (d.v ? ' (dia: ' + brl(d.v) + ')' : '')}` + (m.tem_ant ? `\n${m.rotulo_ant}: ${brl(d.acum_ant)} acumulado` : ''); };
-  const g = linhas({ mr: 124, fmt: brlc, aria: 'Produção acumulada por dia no mês e no mês anterior', xRot: [1, 5, 10, 15, 20, 25, N].map(d => ({ x: d, t: String(d) })), tipX,
+  const g = linhas({ W: 560, H: 190, mr: 96, mt: 22, fmt: brlc, aria: 'Produção acumulada por dia no mês e no mês anterior', xRot: [1, 5, 10, 15, 20, 25, N].map(d => ({ x: d, t: String(d) })), tipX,
     series: [
       ...(m.tem_ant ? [{ nome: m.rotulo_ant, cor: 'var(--neutro-2)', traco: true, pontos: dias.map(d => ({ x: d.d, y: d.acum_ant })) }] : []),
       { nome: m.rotulo, cor: 'var(--accent)', principal: true, pontos: dias.map(d => ({ x: d.d, y: d.acum })) }] });
-  return `<section><h2>Ritmo da produção no mês</h2>
-    <p class="nota">Produção somada dia a dia${m.tem_ant ? ', contra o mesmo caminho no mês anterior (linha tracejada)' : ''}. ${ult && m.tem_ant ? `Linha azul acima da tracejada = mês mais forte.` : ''}</p>${g}</section>`;
+  return card('Ritmo da produção no mês', g, { classe: 'c-ritmo', dica: m.tem_ant ? 'linha tracejada = mês anterior' : '' });
 }
 
-// ====================== ANALISE ======================
-function funilGraf(m) {
-  const f = m.funil_ref;   // mes fechado: o escolhido, ou o anterior quando o escolhido ainda esta em andamento
-  if (!f || !f.tem || !f.produzido) return '';
+// do produzido a fatura, enviada e recebida (mes fechado)
+function funilCard(m) {
+  const f = m.funil_ref;
+  if (!f || !f.tem || !f.produzido) return card('Do produzido à fatura', '<p class="vazio">Sem convênios com produção para acompanhar.</p>', { classe: 'c-funil' });
   const base = f.produzido;
   const item = (rotulo, v, tip) => ({ rotulo, valor: v, texto: brlc(v), extra: pct(v / base * 100, 0), tip: `${rotulo}\n${brl(v)} (${pct(v / base * 100, 1)} do produzido)\n${tip}` });
   const grafico = barras([
-    item('Produzido com convênios', f.produzido, 'Relatório Controle por Convênio: o que foi realizado no mês, pela tabela de cada convênio.'),
-    item('Faturado (faturas emitidas)', f.faturado, 'Faturas não canceladas cujo período começa neste mês (relatório Faturas Emitidas).'),
-    item('Enviado ao convênio', f.enviado, 'Faturas com status Enviada ou Movimentada.'),
+    item('Produzido', f.produzido, 'Relatório Controle por Convênio: o que foi realizado no mês, pela tabela de cada convênio.'),
+    item('Faturado', f.faturado, 'Faturas não canceladas cujo período começa neste mês (relatório Faturas Emitidas).'),
+    item('Enviado', f.enviado, 'Faturas com status Enviada ou Movimentada.'),
     item('Recebido', f.recebido, 'Baixas registradas no Klingo (relatório Controle por Convênio).'),
-  ], '', '36%', { destaque: 0 });
-  const resumo = `Faltam faturar <b>${brl(f.falta)}</b> (${pct(f.pct_falta, 0)} do produzido). Das faturas já emitidas, <b>${brl(f.a_enviar)}</b> ainda estão <b>a enviar</b>.`;
-  const andamento = m.fechado ? '' : `<p class="nota" style="margin:8px 0 0">${esc(m.rotulo)} ainda está em andamento (${brlc(m.funil.produzido)} produzidos, ${brlc(m.funil.faturado)} já faturados): é normal só faturar depois que o período fecha. Por isso este gráfico mostra o último mês fechado.</p>`;
-  return `<div><h2 style="font-size:16px">Do produzido à fatura</h2><p class="nota">Quanto do produzido em <b>${esc(f.rotulo)}</b> com convênios já virou fatura, foi enviado e foi recebido.</p>${grafico}<p class="nota" style="margin:12px 0 0">${resumo}</p>${andamento}</div>`;
+  ], '', '26%', { destaque: 0 });
+  return card('Do produzido à fatura', grafico +
+    `<p class="nota">Convênios em <b>${esc(f.rotulo)}</b>: faltam faturar <b>${brlc(f.falta)}</b> (${pct(f.pct_falta, 0)}); <b>${brlc(f.a_enviar)}</b> já emitidos esperam envio.${m.fechado ? '' : ` ${esc(m.rotulo)} ainda está em andamento, por isso vale o último mês fechado.`}</p>`, { classe: 'c-funil' });
 }
-const ehResto = n => /^(demais|outros)/i.test(n);   // linha "Demais ..." que o gerador cria para o que passou do top: fica por ultimo
-function composicaoGraf(m) {
+
+// quem paga: particular x convenios e o ranking de convenios
+function pagadorCard(m) {
   const tipo = i => ({ rotulo: bonito(i.nome), valor: i.valor, texto: brlc(i.valor), extra: pct(i.pct), tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` });
   const part = m.pagadores.filter(i => /^particular$/i.test(i.nome)), conv = m.pagadores.filter(i => !/^particular$/i.test(i.nome));
   const convOrd = [...conv.filter(i => !ehResto(i.nome)), ...conv.filter(i => ehResto(i.nome))];
   const fatias = [{ rotulo: 'Particular', valor: soma(part, i => i.valor) }, { rotulo: 'Convênios', valor: soma(conv, i => i.valor) }];
-  return `<section class="grid2">
-    <div><h2>Quem paga</h2><p class="nota">Produção: particular contra convênios (acima) e cada convênio (abaixo).</p>
-      ${donut(fatias, { fmt: brlc, centro: { num: rotEixo(m.kpi.receita), rot: 'R$ produzidos' } })}<div style="height:10px"></div>${barras(convOrd.map(tipo), 'Nenhum convênio no mês.', '42%')}</div>
-    <div><h2>Onde a produção é gerada</h2><p class="nota">Por unidade (acima) e por categoria de exame (abaixo).</p>
-      ${donut(m.unidades.map(i => ({ rotulo: bonito(i.nome), valor: i.valor, tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` })), { fmt: brlc, centro: { num: rotEixo(m.kpi.receita), rot: 'R$ produzidos' } })}
-      <div style="height:10px"></div>${barras([...m.categorias.filter(i => !ehResto(i.nome)), ...m.categorias.filter(i => ehResto(i.nome))].map(tipo), 'Sem categorias.', '42%')}</div></section>`;
+  return card('Quem paga', donut(fatias, { fmt: brlc, centro: { num: rotEixo(m.kpi.receita), rot: 'produzidos' } }) +
+    barras(convOrd.map(tipo), 'Nenhum convênio no mês.', '40%', { porPagina: 5 }), { classe: 'c-quem' });
 }
-function posicaoGraf() {
+
+// onde a producao e gerada: unidade e categoria de exame
+function ondeCard(m) {
+  const tipo = i => ({ rotulo: bonito(i.nome), valor: i.valor, texto: brlc(i.valor), extra: pct(i.pct), tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` });
+  const cats = [...m.categorias.filter(i => !ehResto(i.nome)), ...m.categorias.filter(i => ehResto(i.nome))];
+  return card('Onde a produção é gerada', donut(m.unidades.map(i => ({ rotulo: bonito(i.nome), valor: i.valor, tip: `${bonito(i.nome)}\n${brl(i.valor)} (${pct(i.pct)} da produção)` })), { fmt: brlc, centro: { num: rotEixo(m.kpi.receita), rot: 'por unidade' } }) +
+    `<h3 class="sub-tit">Por categoria de exame</h3>` + barras(cats.map(tipo), 'Sem categorias.', '40%', { porPagina: 5 }), { classe: 'c-onde' });
+}
+
+// tabela enxuta dos convenios: do produzido ao recebido e o que esta em aberto
+function conveniosCard(m) {
+  if (!m.convenios.length) return card('Convênios', '<p class="vazio">Sem convênios neste período.</p>', { classe: 'c-conv' });
+  const t = f => soma(m.convenios, x => x[f] || 0);
+  const linhas = m.convenios.slice(0, 8).map(c => [esc(bonito(c.nome)), brlc(c.produzido), c.recebido == null ? VAZIO : brlc(c.recebido), c.aberto == null ? VAZIO : brlc(c.aberto), c.vencido ? `<b>${brlc(c.vencido)}</b>` : VAZIO]);
+  const cols = [{ t: 'Convênio' }, { t: 'Produzido', n: 1 }, { t: 'Recebido', n: 1 }, { t: 'Em aberto', n: 1 }, { t: 'Vencido', n: 1 }];
+  const resto = m.convenios.length > 8 ? `<p class="nota">Mostrando os 8 maiores de ${m.convenios.length}: a lista completa está em “Detalhes”.</p>` : '';
+  return card('Convênios', tabela(cols, linhas, ['Total', brlc(t('produzido')), brlc(t('recebido')), brlc(t('aberto')), brlc(t('vencido'))]) + resto, { classe: 'c-conv', dica: `ordenado por produção em ${esc(m.rotulo)}` });
+}
+
+// posicao de hoje: faturas em aberto por vencimento e faturas esperando envio
+function posicaoCard() {
   const ab = D.aberto, fg = D.faturas, a = fg.tem ? fg.a_enviar : null;
-  const vencido = ab.qtd ? `<div><h2 style="font-size:16px">Faturas em aberto, por vencimento</h2><p class="nota">Posição de hoje (${dataBR(D.hoje)}), pelo vencimento.</p>${barras(ab.faixas.map(f => ({ rotulo: f.rotulo, valor: f.valor, texto: brlc(f.valor), extra: f.qtd + ' fat.', cor: f.cor, tip: `${f.rotulo}\n${brl(f.valor)} em ${f.qtd} fatura(s)` })), '', '40%')}</div>` : '';
-  const enviar = a && a.qtd ? `<div><h2 style="font-size:16px">Faturas a enviar, há quanto tempo esperam</h2><p class="nota">Dias desde a emissão da fatura.</p>${barras(a.faixas.map(f => ({ rotulo: f.rotulo, valor: f.valor, texto: brlc(f.valor), extra: f.qtd + ' fat.', cor: f.cor, tip: `${f.rotulo} desde a emissão\n${brl(f.valor)} em ${f.qtd} fatura(s)` })), '', '40%')}</div>` : '';
-  if (!vencido && !enviar) return `<section><h2>Faturas em aberto</h2><p class="vazio">Nenhuma fatura em aberto ou esperando envio.</p></section>`;
-  return `<section class="grid2">${vencido}${enviar}</section>`;
+  const faixas = (lista, comTip) => barras(lista.map(f => ({ rotulo: f.rotulo, valor: f.valor, texto: brlc(f.valor), extra: f.qtd + ' fat.', cor: f.cor, tip: `${f.rotulo}${comTip}\n${brl(f.valor)} em ${f.qtd} fatura(s)` })), '', '30%');
+  const partes = [];
+  if (ab.qtd) partes.push(`<h3 class="sub-tit">Em aberto, por vencimento</h3>${faixas(ab.faixas, '')}`);
+  if (a && a.qtd) partes.push(`<h3 class="sub-tit">A enviar, há quanto tempo esperam</h3>${faixas(a.faixas, ' desde a emissão')}`);
+  return card('Faturas em aberto (hoje)', partes.length ? partes.join('') : '<p class="vazio">Nenhuma fatura em aberto ou esperando envio.</p>', { classe: 'c-posicao', dica: dataBR(D.hoje) });
 }
-function prazosGraf() {
+
+// prazos: os tres tempos do ciclo e, quando houver, o SUS
+function prazosCard() {
   const fg = D.faturas;
   if (!fg.tem || !fg.prazos.qtd) return '';
   const p = fg.prazos;
   const dias = v => v == null ? '—' : (v < 1 ? 'No mesmo dia' : num(v, 0) + (Math.round(v) === 1 ? ' dia' : ' dias'));
-  const etapas = `<div class="kpis">
-    ${kpi('Fim do período → emissão', dias(p.fim_emissao), { sub: 'Mediana: quanto o faturamento demora a emitir depois que o período acaba.' })}
-    ${kpi('Emissão → envio', dias(p.emissao_envio), { sub: `<b>${pct(p.no_mesmo_dia, 0)}</b> das faturas saem no mesmo dia.` })}
-    ${kpi('Envio → vencimento', dias(p.pagamento), { sub: `Mediana${p.pagamento_pond != null ? `; ponderada pelo valor: <b>${num(p.pagamento_pond, 0)} dias</b>` : ''}.` })}</div>`;
+  const mini = (rot, val, sub) => `<div class="mini"><div class="mini-rot">${rot}</div><div class="mini-num">${val}</div><div class="mini-sub">${sub}</div></div>`;
+  const etapas = `<div class="minis">
+    ${mini('Fim do período → emissão', dias(p.fim_emissao), 'mediana')}
+    ${mini('Emissão → envio', dias(p.emissao_envio), `<b>${pct(p.no_mesmo_dia, 0)}</b> saem no mesmo dia`)}
+    ${mini('Envio → vencimento', dias(p.pagamento), p.pagamento_pond != null ? `ponderado: <b>${num(p.pagamento_pond, 0)} dias</b>` : 'mediana')}</div>`;
   const mkOp = o => ({ rotulo: bonito(o.nome), valor: o.mediana, texto: num(o.mediana, 0) + ' dias', extra: `${o.qtd} fat.`,
     tip: `${bonito(o.nome)}\nVence ${num(o.mediana, 0)} dias após o envio (mediana)\nVariação: ${o.minimo} a ${o.maximo} dias\n${o.qtd} fatura(s) · ${brl(o.valor)}` });
-  const barrasOp = barras(p.por_operadora.map(mkOp), '', '36%');
-  return `<section><h2>Prazos: quanto tempo o dinheiro demora</h2>
-    <p class="nota">Calculado com as ${num(p.qtd)} faturas já enviadas. O vencimento é a data combinada na fatura, não o dia em que o convênio de fato pagou.${fg.fora_klingo ? ` Ficam de fora ${num(fg.fora_klingo)} fatura(s) emitida(s) antes de ${esc(rotuloMes(D.inicio_klingo))}, quando o Klingo passou a ser usado (teste ou sistema anterior).` : ''}</p>
-    ${etapas}<h3 style="margin-top:24px">Prazo de pagamento por convênio</h3><p class="nota">Dias entre o envio e o vencimento, do mais lento ao mais rápido.</p>${barrasOp}</section>`;
+  return card('Prazos: quanto tempo o dinheiro demora', etapas + `<h3 class="sub-tit">Prazo de pagamento por convênio</h3>` + barras(p.por_operadora.map(mkOp), '', '34%', { porPagina: 4 }), { classe: 'c-prazos', dica: `${num(p.qtd)} faturas enviadas` });
 }
-function susGraf() {
+
+// emissao e cancelamentos (+ SUS, quando acompanhado)
+function cancelCard() {
+  const fg = D.faturas;
+  if (!fg.tem) return '';
+  const c = fg.cancelamento;
+  const conv = barras(c.por_convenio.map(o => ({ rotulo: bonito(o.nome), valor: o.pct, texto: pct(o.pct, 0), extra: `${o.canceladas} de ${o.total}`,
+    tip: `${bonito(o.nome)}\n${o.canceladas} de ${o.total} faturas canceladas (${pct(o.pct, 0)})` })), 'Nenhum convênio com cancelamentos.', '34%', { porPagina: 4 });
+  const s = fg.sus && fg.sus.tem ? fg.sus : null;
+  const sus = s && s.meses.length ? (() => {
+    const mm = s.meses[s.meses.length - 1];
+    return `<h3 class="sub-tit">${esc(s.nomes.map(bonito).join(' / '))} · ${esc(mm.rotulo)}</h3>` + empilhada([
+      { rotulo: 'Enviadas', valor: mm.enviadas, cor: 'var(--s1)' }, { rotulo: 'A enviar', valor: mm.a_enviar, cor: 'var(--warn)' }, { rotulo: 'Canceladas', valor: mm.canceladas, cor: 'var(--neutro-3)' }], v => num(v));
+  })() : '';
+  return card('Emissão e cancelamentos', `<p class="nota"><b>${num(c.canceladas)}</b> de ${num(c.total)} faturas emitidas foram canceladas (<b>${pct(c.pct, 0)}</b>).</p>` + conv + sus, { classe: 'c-cancel' });
+}
+
+function alertasCard(m, ym) {
+  return card('O que merece atenção', alertasTopo(m.alertas, ym, 3), { classe: 'c-alertas', dica: 'do mais urgente ao menos' });
+}
+
+
+function susDetalhe() {
   const fg = D.faturas, s = fg.tem ? fg.sus : null;
-  if (!s || !s.tem) return '';
+  if (!s || !s.tem) return null;
   const nome = s.nomes.map(bonito).join(' / ');
   const dias = v => v == null ? '—' : (v < 1 ? 'No mesmo dia' : num(v, 0) + (Math.round(v) === 1 ? ' dia' : ' dias'));
   const fat = n => `${num(n)} ${n === 1 ? 'fatura' : 'faturas'}`;
@@ -196,23 +296,13 @@ function susGraf() {
   const cols = [{ t: 'Mês' }, { t: 'Emitidas', n: 1 }, { t: 'Canceladas', n: 1 }, { t: 'A enviar', n: 1 }, { t: 'Enviadas', n: 1 }, { t: 'A enviar (R$)', n: 1 }, { t: 'Enviado (R$)', n: 1 }, { t: 'Emissão → envio', n: 1 }, { t: 'Espera máx. a enviar', n: 1 }];
   const linhas = s.meses.map(m => [esc(m.rotulo), num(m.emitidas), m.canceladas ? num(m.canceladas) : VAZIO, m.a_enviar ? num(m.a_enviar) : VAZIO, m.enviadas ? num(m.enviadas) : VAZIO,
     brlz(m.valor_a_enviar), brlz(m.valor_enviado), m.dias_envio_mediana == null ? VAZIO : dias(m.dias_envio_mediana), m.espera_max == null ? VAZIO : (m.espera_max < 1 ? 'Hoje' : dias(m.espera_max))]);
-  return `<section><h2>${esc(nome)}: mês a mês</h2>
-    <p class="nota">Os meses em que o ${esc(nome)} aparece nas faturas emitidas. Ele não sai no mesmo dia como os demais convênios, por isso o painel usa o <b>prazo habitual dele</b>, aprendido do histórico: ${prazosTxt}, e só avisa depois de <b>${s.limite_atencao} dias</b> esperando envio, e não dos ${ESPERA_PADRAO} dos outros. O prazo se ajusta sozinho conforme mais faturas forem enviadas.
+  return `    <p class="nota">Os meses em que o ${esc(nome)} aparece nas faturas emitidas. Ele não sai no mesmo dia como os demais convênios, por isso o painel usa o <b>prazo habitual dele</b>, aprendido do histórico: ${prazosTxt}, e só avisa depois de <b>${s.limite_atencao} dias</b> esperando envio, e não dos ${ESPERA_PADRAO} dos outros. O prazo se ajusta sozinho conforme mais faturas forem enviadas.
     ${s.canceladas ? ` <b>${num(s.canceladas)}</b> de ${num(s.total)} faturas ${esc(nome)} foram canceladas (<b>${pct(s.pct_canceladas, 0)}</b>), o que indica que ele é refeito várias vezes antes de sair; confirme com o faturamento se é o esperado.` : ''}</p>
     ${blocos}
     ${comDias.length ? `<h3 style="margin-top:24px">Da emissão ao envio</h3><p class="nota">Dias entre emitir e enviar (mediana das faturas já enviadas). A marca em cada barra é o prazo a partir do qual o painel avisa.</p>${prazo}` : ''}
-    <h3 style="margin-top:24px">Mês a mês, em números</h3>${tabela(cols, linhas)}</section>`;
+    <h3 style="margin-top:24px">Mês a mês, em números</h3>${tabela(cols, linhas)}`;
 }
-function cancelGraf() {
-  const fg = D.faturas;
-  if (!fg.tem) return '';
-  const c = fg.cancelamento;
-  const conv = barras(c.por_convenio.map(o => ({ rotulo: bonito(o.nome), valor: o.pct, texto: pct(o.pct, 0), extra: `${o.canceladas} de ${o.total}`,
-    tip: `${bonito(o.nome)}\n${o.canceladas} de ${o.total} faturas canceladas (${pct(o.pct, 0)})` })), 'Nenhum convênio com cancelamentos.', '36%');
-  return `<section><h2>Emissão e cancelamentos</h2>
-    <p class="nota"><b>${num(c.canceladas)}</b> de ${num(c.total)} faturas emitidas foram canceladas (<b>${pct(c.pct, 0)}</b>). Cancelar para refazer uma fatura pode ser parte normal do trabalho (corrigir guia, trocar o período): use para entender o processo. O relatório só informa a quantidade, não o valor das canceladas.</p>
-    <h3>Taxa de cancelamento por convênio</h3><p class="nota">Só convênios com ${c.minimo_convenio} faturas ou mais.</p>${conv}</section>`;
-}
+
 
 // ====================== DETALHES (tudo recolhido) ======================
 function detalhes(m) {
@@ -279,6 +369,8 @@ function detalhes(m) {
     itens.push(acordeao('Procedimentos que mais produzem', tabela([{ t: 'Procedimento', txt: 1 }, { t: 'Categoria' }, { t: 'Qtd.', n: 1 }, { t: 'Produção', n: 1 }, { t: 'Ticket', n: 1 }],
       m.procedimentos.map(p => [esc(bonito(p.nome)), esc(bonito(p.categoria || '')), num(p.qtd), brl(p.receita), p.ticket == null ? '—' : brl(p.ticket)])), { dica: `${m.procedimentos.length} procedimentos` }));
   }
+  const susD = susDetalhe();
+  if (susD) itens.push(acordeao(`${esc(D.faturas.sus.nomes.map(bonito).join(' / '))}: mês a mês`, susD, { dica: 'ciclo das faturas' }));
   const conf = conferenciaHtml(m);
   if (conf) itens.push(acordeao('Conferência entre relatórios', conf));
   return itens.join('');
@@ -308,9 +400,14 @@ function render(ym) {
   const m = D.meses[ym];
   $('conteudo').innerHTML =
     tier('Resumo', m.periodo ? 'Os números do período e a receita de cada mês' : 'Os números do mês e o ritmo da receita',
-      kpisHtml(m, anteriorDe(D, CHAVES, ym)) + ritmoHtml(m) + `<section><h2>O que merece atenção</h2><p class="nota">Do mais urgente para o menos urgente.</p>${alertasTopo(m.alertas, ym)}</section>`) +
-    tier('Análise', 'Do produzido ao recebido, quem paga e quanto tempo demora',
-      (funilGraf(m) ? `<section>${funilGraf(m)}</section>` : '') + composicaoGraf(m) + posicaoGraf() + prazosGraf() + susGraf() + cancelGraf()) +
+      `<div class="dash">
+        <div class="dash-kpis">${kpisHtml(m, anteriorDe(D, CHAVES, ym))}</div>
+        <div class="dash-grid">
+          ${ritmoCard(m)}${funilCard(m)}${pagadorCard(m)}
+          ${conveniosCard(m)}${ondeCard(m)}${posicaoCard()}
+          ${prazosCard()}${cancelCard()}${alertasCard(m, ym)}
+        </div>
+      </div>`) +
     tier('Detalhes', 'Tabelas completas (clique para abrir)', `<section>${detalhes(m)}</section>`);
 }
 
