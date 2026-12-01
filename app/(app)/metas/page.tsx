@@ -7,7 +7,7 @@ import { metasConfig as metasBase } from "@/lib/metas/config";
 import { INICIO_KLINGO, primeiroMesValido } from "@/lib/inicio-klingo";
 import { AtualizarTudoForm } from "../atualizar-tudo-form";
 import { ComparacaoPagante } from "./ComparacaoPagante";
-import { HistoricoMetas, type MesFechado } from "./HistoricoMetas";
+import { EvolucaoMeses, MatrizMeses, pctFechamento, type MesHist } from "./HistoricoMetas";
 import {
   agoraSaoPaulo,
   agruparAlteracoes,
@@ -19,6 +19,7 @@ import {
   serieDiaria,
   type LinhaAtendimento,
   type LinhaAtendimentoDia,
+  type ResultadoGrupo,
   type ResultadoMes,
   type ResultadoItem,
   type Situacao,
@@ -72,6 +73,15 @@ type RespostaMetas = {
   dias_sincronizados?: number;
 };
 
+function VariacaoPP({ d }: { d: number }) {
+  if (Math.abs(d) < 0.05) return <b>= igual</b>;
+  return (
+    <b className={d > 0 ? "consumo-sobra" : "consumo-falta"}>
+      {d > 0 ? "▲" : "▼"} {umaCasa.format(Math.abs(d))} p.p.
+    </b>
+  );
+}
+
 function SituacaoPill({ valor }: { valor: Situacao }) {
   return (
     <span className="status-pill" data-status={valor}>
@@ -98,6 +108,104 @@ function BarraProjecao({ real, proj, situacao }: { real: number; proj: number; s
       <span style={{ width: `${feito}%` }} />
       <span className="consumo-proj" style={{ width: `${total - feito}%` }} />
     </div>
+  );
+}
+
+type LinhaPrevisao = {
+  id: string;
+  nome: string;
+  grupo: string;
+  proj: number;
+  diferenca: number;
+  pctProj: number;
+  pctReal: number;
+  ritmo: number;
+  situacao: Situacao;
+};
+
+function ItemPrevisao({ l }: { l: LinhaPrevisao }) {
+  return (
+    <li>
+      <div className="consumo-item-topo">
+        <span>
+          {l.nome} <small className="meta-sep">{l.grupo}</small>
+        </span>
+        <span>
+          fecha em <b>{inteiro.format(l.proj)}</b> ({pctTexto(l.pctProj)}) <span className="meta-sep">·</span>{" "}
+          {l.diferenca < 0 ? (
+            <b className="consumo-falta">faltariam {inteiro.format(-l.diferenca)}</b>
+          ) : (
+            <b className="consumo-sobra">sobram {inteiro.format(l.diferenca)}</b>
+          )}{" "}
+          <span className="meta-sep">·</span> ritmo {inteiro.format(l.ritmo)}/dia útil
+        </span>
+      </div>
+      <BarraProjecao real={l.pctReal} proj={l.pctProj} situacao={l.situacao} />
+    </li>
+  );
+}
+
+function CartaoGrupo({ g, esperado, convenio }: { g: ResultadoGrupo; esperado: number; convenio: boolean }) {
+  const itens = g.itens.filter((i) => i.meta > 0);
+  return (
+    <details className="dash-grupo" data-status={g.situacao}>
+      <summary>
+        <div className="dash-grupo-topo">
+          <div>
+            <h3 className="dash-grupo-nome">{g.nome}</h3>
+            <p className="panel-sub">
+              {g.unidade} · {g.itensOk} de {g.itens.length} no ritmo ou batidas
+            </p>
+          </div>
+          <div className="dash-grupo-pct">
+            <span className="meta-pct">{pctTexto(g.pct)}</span>
+            <SituacaoPill valor={g.situacao} />
+          </div>
+        </div>
+        <Barra pct={g.pct} esperado={esperado} situacao={g.situacao} />
+        <ul className="dash-itens" aria-label={`Cumprimento de cada serviço, ${g.nome}`}>
+          {itens.map((i) => (
+            <li key={i.id} className="dash-item" data-status={i.situacao}>
+              <span className="dash-item-nome">{i.nome}</span>
+              <span className="dash-item-trilho" aria-hidden="true">
+                <span style={{ width: `${Math.min(i.pct, 100)}%` }} />
+                {esperado > 0 && esperado < 100 && <i style={{ left: `${esperado}%` }} />}
+              </span>
+              <span className="dash-item-num">
+                <b>{pctTexto(i.pct)}</b>
+                <span className="sr-only"> ({ROTULO_SITUACAO[i.situacao]})</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <span className="dash-grupo-abrir">
+          <span className="quando-fechado">Clique para ver o detalhamento</span>
+          <span className="quando-aberto">Esconder o detalhamento</span>
+        </span>
+      </summary>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={`Detalhamento ${g.nome}`}>
+        <table className="table meta-table">
+          <thead>
+            <tr>
+              <th scope="col">Serviço</th>
+              <th scope="col">Meta</th>
+              <th scope="col">Realizado</th>
+              <th scope="col">Cumprimento</th>
+              <th scope="col">Faltam</th>
+              <th scope="col">Por dia útil</th>
+              <th scope="col">Projeção</th>
+              {convenio && <th scope="col">SUS / convênios e particular / Cetrus</th>}
+              <th scope="col">Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {g.itens.map((item) => (
+              <LinhaMeta key={item.id} item={item} esperado={esperado} convenio={convenio} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 
@@ -171,27 +279,21 @@ function PrevisaoFechamento({ resultado, nomePeriodo }: { resultado: ResultadoMe
         <p className="consumo-resumo">
           <b>{abaixo}</b> de {linhas.length} metas devem fechar <b>abaixo</b> do previsto; <b>{linhas.length - abaixo}</b> devem bater.
         </p>
-        <ul className="consumo-itens" aria-label="Previsão de cada meta, da mais ameaçada para a menos">
-          {linhas.map((l) => (
-            <li key={l.id}>
-              <div className="consumo-item-topo">
-                <span>
-                  {l.nome} <small className="meta-sep">{l.grupo}</small>
-                </span>
-                <span>
-                  fecha em <b>{inteiro.format(l.proj)}</b> ({pctTexto(l.pctProj)}) <span className="meta-sep">·</span>{" "}
-                  {l.diferenca < 0 ? (
-                    <b className="consumo-falta">faltariam {inteiro.format(-l.diferenca)}</b>
-                  ) : (
-                    <b className="consumo-sobra">sobram {inteiro.format(l.diferenca)}</b>
-                  )}{" "}
-                  <span className="meta-sep">·</span> ritmo {inteiro.format(l.ritmo)}/dia útil
-                </span>
-              </div>
-              <BarraProjecao real={l.pctReal} proj={l.pctProj} situacao={l.situacao} />
-            </li>
+        <ul className="consumo-itens" aria-label="Previsão das metas mais ameaçadas">
+          {linhas.slice(0, 5).map((l) => (
+            <ItemPrevisao key={l.id} l={l} />
           ))}
         </ul>
+        {linhas.length > 5 && (
+          <details className="dash-mais">
+            <summary>Ver as outras {linhas.length - 5} metas</summary>
+            <ul className="consumo-itens" aria-label="Previsão das demais metas">
+              {linhas.slice(5).map((l) => (
+                <ItemPrevisao key={l.id} l={l} />
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
     </section>
   );
@@ -369,24 +471,28 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
   }
   const achados = resultado?.convenioInformado ? analisarPagante(resultado, serie) : [];
 
-  // Registro dos meses já fechados (todos antes do mês atual), com a meta que valia em cada um. Não depende do período escolhido.
-  // Um mês cuja leitura falhar ou que não tenha atendimentos simplesmente fica de fora do gráfico.
-  const fechados: MesFechado[] = (
+  // Meses para comparar (fechados + o mês em andamento, com a meta que valia em cada um). Não dependem do período escolhido.
+  // Um mês cuja leitura falhar ou que não tenha atendimentos simplesmente fica de fora.
+  const hist: MesHist[] = (
     await Promise.all(
-      meses
-        .filter((m) => m < mesAtual)
-        .map(async (m): Promise<MesFechado | null> => {
-          const { data, error: erroMes } = await supabase.rpc("metas_atendimentos_mes", { p_mes: m });
-          if (erroMes) {
-            console.error("Falha ao carregar o histórico das metas:", erroMes.message);
-            return null;
-          }
-          const r = (data ?? null) as RespostaMetas | null;
-          if (!r?.mapeado || !r.linhas?.length) return null;
-          return { mes: m, resultado: calcularPeriodo(metasConfig, `${m}-01`, fimDoMes(m), r.linhas, agora) };
-        })
+      meses.map(async (m): Promise<MesHist | null> => {
+        if (mesUnico === m && resultado) return { mes: m, resultado, andamento: !resultado.fechado };
+        const { data, error: erroMes } = await supabase.rpc("metas_atendimentos_mes", { p_mes: m });
+        if (erroMes) {
+          console.error("Falha ao carregar o histórico das metas:", erroMes.message);
+          return null;
+        }
+        const r = (data ?? null) as RespostaMetas | null;
+        if (!r?.mapeado || !r.linhas?.length) return null;
+        const res = calcularPeriodo(metasConfig, `${m}-01`, fimDoMes(m), r.linhas, agora);
+        return { mes: m, resultado: res, andamento: !res.fechado };
+      })
     )
-  ).filter((f): f is MesFechado => f !== null);
+  ).filter((f): f is MesHist => f !== null);
+  const anterior = mesUnico ? [...hist].reverse().find((h) => h.mes < mesUnico && !h.andamento) : undefined;
+
+  const fechamento = resultado ? pctFechamento(resultado) : null;
+  const anteriorPct = anterior ? pctFechamento(anterior.resultado) : null;
 
   let sync: { texto: string; estado: "ok" | "stale" | "none" } = { texto: "Ainda sem sincronização", estado: "none" };
   if (resposta?.ultimo_sync) {
@@ -409,8 +515,7 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
           <span className="eyebrow">Clínica CSI</span>
           <h1 className="page-title">Metas</h1>
           <p className="page-lede">
-            Atendimentos realizados no mês ou em qualquer período contra a meta de cada serviço, com o ritmo esperado pelos dias úteis de
-            atendimento.
+            Tudo das metas numa página: onde estamos, onde vamos fechar e como o mês se compara aos que já passaram. Clique numa unidade ou num mês para ver o detalhe.
           </p>
         </div>
         <span className="chip" data-state={sync.estado}>
@@ -461,18 +566,26 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
                 </h2>
                 <p className="kpi-value">{pctTexto(resultado.geral.pct)}</p>
                 <p className="kpi-meta">
-                  <SituacaoPill valor={resultado.geral.situacao} />
+                  <SituacaoPill valor={resultado.geral.situacao} /> · esperado {pctTexto(resultado.esperadoPct)}
                 </p>
                 <Barra pct={resultado.geral.pct} esperado={resultado.esperadoPct} situacao={resultado.geral.situacao} />
               </article>
               <article className="kpi" style={{ "--swatch": "var(--s-agendados)" } as React.CSSProperties}>
                 <h2 className="kpi-label">
                   <span className="swatch" aria-hidden="true" />
-                  Esperado até agora
+                  {resultado.fechado ? "Resultado final" : "Previsão de fechamento"}
                 </h2>
-                <p className="kpi-value">{pctTexto(resultado.esperadoPct)}</p>
+                <p className="kpi-value">{fechamento === null ? "—" : pctTexto(fechamento)}</p>
                 <p className="kpi-meta">
-                  {resultado.fechado ? (mesUnico ? "Mês fechado" : "Período fechado") : "Pelos dias úteis já passados"}
+                  {anterior && fechamento !== null && anteriorPct !== null ? (
+                    <>
+                      <VariacaoPP d={fechamento - anteriorPct} /> vs {rotuloMes(anterior.mes)} ({pctTexto(anteriorPct)})
+                    </>
+                  ) : resultado.fechado ? (
+                    mesUnico ? "Mês fechado" : "Período fechado"
+                  ) : (
+                    "Se o ritmo de hoje continuar"
+                  )}
                 </p>
               </article>
               <article className="kpi">
@@ -484,9 +597,7 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
                   {umaCasa.format(resultado.diasDecorridos)}
                   <span className="kpi-unit"> de {resultado.diasUteis}</span>
                 </p>
-                <p className="kpi-meta">
-                  {resultado.fechado ? "Todos decorridos" : `Faltam ${umaCasa.format(resultado.diasRestantes)}`}
-                </p>
+                <p className="kpi-meta">{resultado.fechado ? "Todos decorridos" : `Faltam ${umaCasa.format(resultado.diasRestantes)}`}</p>
               </article>
               <article className="kpi">
                 <h2 className="kpi-label">
@@ -502,60 +613,24 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
             </div>
           </section>
 
-          <PrevisaoFechamento resultado={resultado} nomePeriodo={nomePeriodo} />
-
-          {resultado.grupos.map((g) => (
-            <section className="panel" key={g.id} aria-labelledby={`grupo-${g.id}`}>
-              <div className="panel-head">
-                <div>
-                  <h2 className="panel-title" id={`grupo-${g.id}`}>
-                    {g.nome}
-                  </h2>
-                  <p className="panel-sub">
-                    {g.unidade} · {g.itensOk} de {g.itens.length} no ritmo ou batidas
-                  </p>
-                </div>
-                <div className="meta-group-total">
-                  <span className="meta-pct">{pctTexto(g.pct)}</span>
-                  <SituacaoPill valor={g.situacao} />
-                </div>
-              </div>
-              <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={`grupo-${g.id}`}>
-                <table className="table meta-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Serviço</th>
-                      <th scope="col">Meta</th>
-                      <th scope="col">Realizado</th>
-                      <th scope="col">Cumprimento</th>
-                      <th scope="col">Faltam</th>
-                      <th scope="col">Por dia útil</th>
-                      <th scope="col">Projeção</th>
-                      {resultado.convenioInformado && <th scope="col">SUS / convênios e particular / Cetrus</th>}
-                      <th scope="col">Situação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {g.itens.map((item) => (
-                      <LinhaMeta
-                        key={item.id}
-                        item={item}
-                        esperado={resultado.esperadoPct}
-                        convenio={resultado.convenioInformado}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ))}
-
-          <p className="panel-sub meta-legenda">
-            O traço no fim de cada barra marca o esperado até agora ({pctTexto(resultado.esperadoPct)}). &ldquo;No
-            ritmo&rdquo; = pelo menos o esperado; &ldquo;Atenção&rdquo; = entre 75% e 100% do esperado;
-            &ldquo;Atrasado&rdquo; = abaixo de 75%. A projeção mantém o ritmo médio por dia útil até o fim do {nomePeriodo}. Num período livre, a meta de cada mês vale pela parte dos dias úteis dele que cai dentro do período.
-            {resposta?.ultimo_dia && ` Dados sincronizados até ${dataCurta(resposta.ultimo_dia)}.`}
-          </p>
+          <section aria-labelledby="unidades-titulo" className="dash-secao">
+            <h2 className="dash-secao-titulo" id="unidades-titulo">
+              Metas por unidade
+              <small>Clique numa unidade para abrir o detalhamento dos serviços</small>
+            </h2>
+            <div className="dash-grupos">
+              {resultado.grupos.map((g) => (
+                <CartaoGrupo key={g.id} g={g} esperado={resultado.esperadoPct} convenio={resultado.convenioInformado} />
+              ))}
+            </div>
+            <p className="panel-sub meta-legenda">
+              O traço no fim de cada barra marca o esperado até agora ({pctTexto(resultado.esperadoPct)}). &ldquo;No ritmo&rdquo; = pelo
+              menos o esperado; &ldquo;Atenção&rdquo; = entre 75% e 100% do esperado; &ldquo;Atrasado&rdquo; = abaixo de 75%. A projeção mantém
+              o ritmo médio por dia útil até o fim do {nomePeriodo}. Num período livre, a meta de cada mês vale pela parte dos dias úteis dele
+              que cai dentro do período.
+              {resposta?.ultimo_dia && ` Dados sincronizados até ${dataCurta(resposta.ultimo_dia)}.`}
+            </p>
+          </section>
 
           {resultado.avisos.map((aviso) => (
             <div className="notice" role="status" key={aviso}>
@@ -564,19 +639,31 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
             </div>
           ))}
 
-          {resultado.convenioInformado && (
-            <section className="panel" aria-labelledby="convenio-titulo">
+          <div className="dash-duas">
+            <section className="panel" aria-labelledby="evolucao-titulo">
               <div className="panel-head">
                 <div>
-                  <h2 className="panel-title" id="convenio-titulo">
-                    SUS, convênios e particular, e Cetrus
+                  <h2 className="panel-title" id="evolucao-titulo">
+                    Como estamos indo
                   </h2>
-                  <p className="panel-sub">
-                    Quanto dos atendimentos que contam nas metas foi pelo SUS, quanto foi por convênios e particular e quanto foi do Cetrus, um
-                    curso que não é SUS.
-                  </p>
+                  <p className="panel-sub">Os meses que já passaram, mais a previsão do mês em andamento.</p>
                 </div>
               </div>
+              <div className="dash-painel-corpo">
+                <EvolucaoMeses meses={hist} />
+              </div>
+            </section>
+            <PrevisaoFechamento resultado={resultado} nomePeriodo={nomePeriodo} />
+          </div>
+
+          <MatrizMeses meses={hist} mesAtivo={mesUnico} />
+
+          {resultado.convenioInformado && (
+            <details className="dash-colapso">
+              <summary>
+                <span className="panel-title">SUS, convênios e particular, e Cetrus</span>
+                <span className="panel-sub">De onde vêm os atendimentos que contam nas metas</span>
+              </summary>
               <div className="convenio-legenda" aria-hidden="true">
                 <span data-tipo="sus">SUS</span>
                 <span data-tipo="nao-sus">Convênios e particular</span>
@@ -596,17 +683,21 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
                   />
                 ))}
               </ul>
-            </section>
+            </details>
           )}
 
           {resultado.convenioInformado && (
-            <ComparacaoPagante resultado={resultado} serie={serie} achados={achados} nomePeriodo={nomePeriodo} />
+            <details className="dash-colapso">
+              <summary>
+                <span className="panel-title">Com SUS × só convênios e particular</span>
+                <span className="panel-sub">Quanto da meta estaria cumprida sem o SUS</span>
+              </summary>
+              <ComparacaoPagante resultado={resultado} serie={serie} achados={achados} nomePeriodo={nomePeriodo} />
+            </details>
           )}
 
-          <HistoricoMetas fechados={fechados} />
-
           {resultado.fora.length > 0 && (
-            <details className="panel meta-fora">
+            <details className="dash-colapso meta-fora">
               <summary>
                 <span className="panel-title">Atendimentos fora de qualquer meta</span>
                 <span className="panel-sub">
