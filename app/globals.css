@@ -3003,3 +3003,295 @@ select {
 .grafico-legenda [data-serie="hist-atrasado"]::before {
   border-top-color: var(--danger);
 }
+
+/* ───────── Metas: dashboard numa página só ───────── */
+.dash-secao {
+  display: grid;
+  gap: 12px;
+}
+.dash-secao-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+.dash-secao-titulo small {
+  color: var(--ink-3);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+}
+.dash-grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.dash-grupo {
+  --cor: var(--ink-3);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--cor);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+.dash-grupo[data-status="batida"],
+.dash-grupo[data-status="ritmo"] {
+  --cor: var(--ok);
+}
+.dash-grupo[data-status="atencao"] {
+  --cor: var(--warn);
+}
+.dash-grupo[data-status="atrasado"] {
+  --cor: var(--danger);
+}
+.dash-grupo[open] {
+  grid-column: 1 / -1;
+}
+.dash-grupo > summary {
+  display: block;
+  padding: 16px 18px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.dash-grupo > summary::-webkit-details-marker {
+  display: none;
+}
+.dash-grupo > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+.dash-grupo-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dash-grupo-nome {
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+.dash-grupo-pct {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.dash-grupo-pct .meta-pct {
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.dash-itens {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-item {
+  --cor: var(--ink-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.dash-item[data-status="batida"],
+.dash-item[data-status="ritmo"] {
+  --cor: var(--ok);
+}
+.dash-item[data-status="atencao"] {
+  --cor: var(--warn);
+}
+.dash-item[data-status="atrasado"] {
+  --cor: var(--danger);
+}
+.dash-item-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.dash-item-trilho {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+.dash-item-trilho > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--cor);
+}
+.dash-item-trilho > i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.dash-item-num {
+  text-align: right;
+  color: var(--ink);
+}
+.dash-grupo-abrir {
+  display: block;
+  margin-top: 12px;
+  color: var(--brand);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.dash-grupo-abrir::after {
+  content: " ▾";
+}
+.dash-grupo .quando-aberto,
+.dash-grupo[open] .quando-fechado {
+  display: none;
+}
+.dash-grupo[open] .quando-aberto {
+  display: inline;
+}
+.dash-grupo[open] .dash-grupo-abrir::after {
+  content: " ▴";
+}
+.dash-grupo > .table-wrap {
+  border-top: 1px solid var(--line);
+}
+.dash-duas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.dash-duas > .panel {
+  min-width: 0;
+}
+.dash-painel-corpo {
+  padding: 0 20px 16px;
+}
+.dash-duas .consumo-itens {
+  grid-template-columns: 1fr;
+}
+.dash-mais {
+  margin-top: 12px;
+}
+.dash-mais > summary {
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dash-colapso {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.dash-colapso > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+}
+.dash-colapso[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.dash-colapso > .panel {
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+}
+
+/* Matriz serviço × mês */
+.matriz {
+  min-width: 560px;
+}
+.matriz thead th {
+  white-space: nowrap;
+  text-align: center;
+}
+.matriz thead th:first-child {
+  text-align: left;
+}
+.matriz thead th small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+.matriz thead th a {
+  color: var(--brand);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.matriz td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.matriz td[data-nivel="ok"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.matriz td[data-nivel="atencao"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.matriz td[data-nivel="atrasado"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.matriz td[data-prev] {
+  font-style: italic;
+  background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(127, 127, 127, 0.14) 4px 8px);
+}
+.matriz th[data-ativo],
+.matriz td[data-ativo] {
+  box-shadow: inset 2px 0 0 var(--brand), inset -2px 0 0 var(--brand);
+}
+.matriz tr[data-tipo="geral"] th,
+.matriz tr[data-tipo="geral"] td {
+  font-weight: 800;
+  border-bottom: 2px solid var(--line-strong);
+}
+.matriz tr[data-tipo="grupo"] th {
+  font-family: var(--font-display);
+  padding-top: 14px;
+}
+.matriz tr[data-tipo="grupo"] th,
+.matriz tr[data-tipo="grupo"] td {
+  border-top: 1px solid var(--line-strong);
+}
+.matriz tr[data-tipo="item"] th {
+  padding-left: 28px;
+  font-weight: 500;
+}
+.matriz-var {
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.matriz-var[data-sentido="sobe"] {
+  color: var(--ok);
+}
+.matriz-var[data-sentido="desce"] {
+  color: var(--danger);
+}
+.grafico-serie circle.grafico-prev {
+  fill: var(--surface);
+  stroke: var(--serie-cor);
+  stroke-width: 2.5;
+}
+.grafico-serie path[stroke-dasharray] {
+  stroke-width: 2;
+}
