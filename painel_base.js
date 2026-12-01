@@ -732,10 +732,11 @@ document.addEventListener('DOMContentLoaded', semDinheiro);
   if (!alvo) return;
   const q = new URLSearchParams(location.search), pedidoAba = q.get('aba'), pedidoItem = q.get('item');
   const modoItem = pedidoAba != null && pedidoItem != null;
-  if (modoItem) document.documentElement.classList.add('modo-item');
+  if (modoItem) { document.documentElement.classList.add('modo-item'); document.documentElement.classList.remove('tela-unica'); document.body.classList.remove('painel-unico'); }
   let ocupado = false;
   const observador = new MutationObserver(() => {
     if (ocupado) return;
+    if (alvo.querySelector('.dash[data-gerado]')) return;   // pagina ja reorganizada em cartoes: vale a lista feita antes (telaUnica)
     ocupado = true;
     try {
       semDinheiro();
@@ -760,4 +761,139 @@ document.addEventListener('DOMContentLoaded', semDinheiro);
     }
   });
   observador.observe(alvo, { childList: true });
+})();
+
+// ============ Painel de uma tela so (sem rolagem) ============
+// O modelo marca <html class="tela-unica"> e <body class="painel-unico">. Depois de cada desenho de #conteudo, as secoes do painel (Resumo, Analise, Detalhes)
+// viram cartoes-resumo numa grade que cabe na tela; clicar num cartao abre o conteudo completo numa janela. A faixa de numeros (.kpis) fica no alto.
+// Quem monta a propria grade (Faturamento: .dash) so usa o cabecalho compacto.
+(function telaUnica() {
+  const alvo = $('conteudo');
+  if (!alvo || !document.body.classList.contains('painel-unico')) return;
+  const MAX_CARTOES = 7;   // mais o cartao "Mais detalhes": 8 no total (4 colunas x 2 linhas)
+  const limpo = s => String(s || '').replace(/\s+/g, ' ').trim();
+  let cabecalhoPronto = false, itens = [], ocupado = false;
+
+  function prepararCabecalho() {
+    if (cabecalhoPronto) return;
+    cabecalhoPronto = true;
+    window.PAINEL_TELA_UNICA = true;   // o quadro do site mantem a altura da tela em vez de crescer com o conteudo
+    const acoes = document.querySelector('.page-head .acoes'), barra = $('toolbar');
+    if (acoes && barra) acoes.prepend(barra);
+    const aj = document.querySelector('details.ajuda');
+    if (acoes && aj) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Como ler';
+      b.addEventListener('click', () => modal('Como ler este painel', '<div class="ajuda-corpo">' + aj.querySelector('.corpo').innerHTML + '</div>'));
+      acoes.append(b);
+    }
+  }
+
+  function tituloDe(el) {
+    const h = el.querySelector('h2, h3');
+    if (!h) return '';
+    const c = h.cloneNode(true); c.querySelectorAll('small').forEach(x => x.remove());
+    return limpo(c.textContent);
+  }
+  function itemDe(el, tierNome) {
+    const h = el.querySelector(':scope > h2, :scope > h3');
+    const titulo = tituloDe(el) || tierNome || 'Resumo';
+    const dica = h && h.querySelector('small') ? limpo(h.querySelector('small').textContent) : '';
+    const corpo = el.cloneNode(true);
+    const h2 = corpo.querySelector(':scope > h2, :scope > h3'); if (h2) h2.remove();
+    return { titulo, dica, el, html: corpo.innerHTML, h };
+  }
+
+  function converter() {
+    const tiers = [...alvo.querySelectorAll(':scope > .tier')];
+    if (!tiers.length) return;
+    let kpis = null; const cartoes = [], extras = [];
+    tiers.forEach(tr => {
+      const tn = limpo((tr.querySelector('.tier-h b') || {}).textContent);
+      [...tr.children].forEach(f => {
+        if (f.matches('.tier-h')) return;
+        if (!kpis && f.matches('.kpis')) { kpis = f; return; }
+        const acords = [...f.querySelectorAll(':scope > details.acord')];
+        if (acords.length) {   // sanfonas: cada uma vira um item do cartao "Mais detalhes"
+          acords.forEach(d => {
+            const s = d.querySelector(':scope > summary'), c = s.cloneNode(true), dica = c.querySelector('small');
+            const dt = dica ? limpo(dica.textContent) : ''; c.querySelectorAll('small').forEach(x => x.remove());
+            const cp = d.querySelector('.acord-corpo');
+            extras.push({ titulo: limpo(c.textContent), dica: dt, html: cp.innerHTML, holder: cp, nodes: [...cp.childNodes], guardar: d });
+          });
+          return;
+        }
+        if (f.matches('.grid2')) { [...f.children].forEach(c => cartoes.push(itemDe(c, tn))); return; }
+        if (f.matches('.kpis')) { cartoes.push(itemDe(f, tn)); return; }
+        cartoes.push(itemDe(f, tn));
+      });
+    });
+    const comConteudo = cartoes.filter(c => limpo(c.html.replace(/<[^>]+>/g, '')) || /<svg|<table|<ul/.test(c.html));
+    const vazio = c => /class="vazio"/.test(c.html) && !/<svg|<table|class="barra"|class="kpi"/.test(c.html);   // "Nenhum dado neste mes": cede o lugar a quem tem o que mostrar
+    const uteis = [...comConteudo.filter(c => !vazio(c)), ...comConteudo.filter(vazio)];
+    const mostrar = uteis.length > MAX_CARTOES + (extras.length ? 0 : 1) ? uteis.slice(0, MAX_CARTOES) : uteis;
+    const resto = uteis.slice(mostrar.length);
+    itens = [...mostrar, ...resto, ...extras];
+    const grade = document.createElement('div'); grade.className = 'dash-grid';
+    const todos = mostrar.length + (resto.length || extras.length ? 1 : 0);
+    grade.style.setProperty('--cols', todos <= 6 ? 3 : 4);
+    mostrar.forEach(c => {
+      const sec = document.createElement('section'); sec.className = 'dcard gen'; sec.dataset.i = itens.indexOf(c); sec.tabIndex = 0; sec.setAttribute('role', 'button'); sec.dataset.d = '1';
+      sec.setAttribute('aria-label', 'Ver detalhes: ' + c.titulo);
+      const h = document.createElement('h2'); h.textContent = c.titulo; if (c.dica) { const s = document.createElement('small'); s.textContent = c.dica; h.append(s); }
+      const corpo = document.createElement('div'); corpo.className = 'dcorpo';
+      [...c.el.childNodes].forEach(n => { if (n !== c.h) corpo.append(n); });
+      sec.append(h, corpo); grade.append(sec);
+      c.holder = corpo; c.nodes = [...corpo.childNodes];
+    });
+    resto.forEach(c => { c.holder = c.el; c.nodes = [...c.el.childNodes].filter(n => n !== c.h); });
+    if (resto.length || extras.length) {
+      const sec = document.createElement('section'); sec.className = 'dcard c-mais';
+      sec.innerHTML = `<h2>Mais detalhes<small>${resto.length + extras.length} itens</small></h2><div class="dcorpo"><ul class="mais-lista">` +
+        [...resto, ...extras].map(c => `<li><button type="button" class="mais-item" data-i="${itens.indexOf(c)}">${esc(c.titulo)}${c.dica ? `<small>${esc(c.dica)}</small>` : ''}</button></li>`).join('') + '</ul></div>';
+      grade.append(sec);
+    }
+    const dash = document.createElement('div'); dash.className = 'dash'; dash.dataset.gerado = '1';
+    // o que nao coube nos cartoes continua na pagina, escondido: o script do painel acha seus campos pelo id
+    const guardados = document.createElement('div'); guardados.hidden = true; guardados.className = 'dash-guardados';
+    resto.forEach(c => guardados.append(c.el)); extras.forEach(c => guardados.append(c.guardar));
+    if (kpis) { const k = document.createElement('div'); k.className = 'dash-kpis'; k.append(kpis); dash.append(k); }
+    dash.append(grade, guardados);
+    const tier = document.createElement('div'); tier.className = 'tier'; tier.append(dash);
+    alvo.replaceChildren(tier);
+    requestAnimationFrame(marcarCortes);
+  }
+  function marcarCortes() { alvo.querySelectorAll('.dcorpo').forEach(c => c.classList.toggle('corta', c.scrollHeight > c.clientHeight + 3 && !c.closest('.c-mais'))); }
+  addEventListener('resize', marcarCortes);
+
+  // a janela recebe o proprio conteudo do cartao (nao uma copia): ids, campos e botoes continuam funcionando; ao fechar, tudo volta para o lugar
+  let emJanela = null;
+  function devolver() { if (emJanela) { emJanela.nodes.forEach(n => emJanela.holder.append(n)); emJanela = null; } }
+  function abrir(i) {
+    const c = itens[i]; if (!c) return;
+    devolver();
+    modal(c.titulo, '');
+    const dlg = document.getElementById('modal-painel'), corpo = document.getElementById('modal-corpo');
+    if (!dlg._devolve) { dlg._devolve = true; dlg.addEventListener('close', devolver); }
+    if (!c.nodes.length) corpo.innerHTML = '<p class="vazio">Sem detalhes para mostrar.</p>';
+    c.nodes.forEach(n => corpo.append(n));
+    emJanela = c;
+  }
+  document.addEventListener('click', e => {
+    const m = e.target.closest('.mais-item'); if (m) { abrir(+m.dataset.i); return; }
+    if (e.target.closest('.dcard .pag, .dcard a, .dcard button')) return;
+    const c = e.target.closest('.dcard[data-i]'); if (c) abrir(+c.dataset.i);
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.dcard[data-i]')) { e.preventDefault(); abrir(+e.target.dataset.i); }
+  });
+
+  new MutationObserver(() => {
+    if (ocupado || document.documentElement.classList.contains('modo-item')) return;
+    ocupado = true;
+    try {
+      if (!alvo.children.length) return;
+      prepararCabecalho();
+      if (!alvo.querySelector('.dash')) converter();
+    } finally { ocupado = false; }
+  }).observe(alvo, { childList: true });
 })();
