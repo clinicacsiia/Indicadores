@@ -7,7 +7,7 @@ import { metasConfig as metasBase } from "@/lib/metas/config";
 import { INICIO_KLINGO, primeiroMesValido } from "@/lib/inicio-klingo";
 import { AtualizarTudoForm } from "../atualizar-tudo-form";
 import { ComparacaoPagante } from "./ComparacaoPagante";
-import { EvolucaoMeses, MatrizMeses, pctFechamento, type MesHist } from "./HistoricoMetas";
+import { MatrizMeses, pctFechamento, type MesHist } from "./HistoricoMetas";
 import {
   agoraSaoPaulo,
   agruparAlteracoes,
@@ -279,21 +279,11 @@ function PrevisaoFechamento({ resultado, nomePeriodo }: { resultado: ResultadoMe
         <p className="consumo-resumo">
           <b>{abaixo}</b> de {linhas.length} metas devem fechar <b>abaixo</b> do previsto; <b>{linhas.length - abaixo}</b> devem bater.
         </p>
-        <ul className="consumo-itens" aria-label="Previsão das metas mais ameaçadas">
-          {linhas.slice(0, 5).map((l) => (
+        <ul className="consumo-itens" aria-label="Previsão de cada meta, da mais ameaçada para a menos">
+          {linhas.map((l) => (
             <ItemPrevisao key={l.id} l={l} />
           ))}
         </ul>
-        {linhas.length > 5 && (
-          <details className="dash-mais">
-            <summary>Ver as outras {linhas.length - 5} metas</summary>
-            <ul className="consumo-itens" aria-label="Previsão das demais metas">
-              {linhas.slice(5).map((l) => (
-                <ItemPrevisao key={l.id} l={l} />
-              ))}
-            </ul>
-          </details>
-        )}
       </div>
     </section>
   );
@@ -639,22 +629,7 @@ export default async function MetasPage({ searchParams }: { searchParams: Promis
             </div>
           ))}
 
-          <div className="dash-duas">
-            <section className="panel" aria-labelledby="evolucao-titulo">
-              <div className="panel-head">
-                <div>
-                  <h2 className="panel-title" id="evolucao-titulo">
-                    Como estamos indo
-                  </h2>
-                  <p className="panel-sub">Os meses que já passaram, mais a previsão do mês em andamento.</p>
-                </div>
-              </div>
-              <div className="dash-painel-corpo">
-                <EvolucaoMeses meses={hist} />
-              </div>
-            </section>
-            <PrevisaoFechamento resultado={resultado} nomePeriodo={nomePeriodo} />
-          </div>
+          <PrevisaoFechamento resultado={resultado} nomePeriodo={nomePeriodo} />
 
           <MatrizMeses meses={hist} mesAtivo={mesUnico} />
 
