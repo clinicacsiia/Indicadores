@@ -22,17 +22,6 @@
       "ordenar": ["Competência", "Despesa", "ID do Lançamento"],
       "numeros": ["ID do Lançamento", "Valor Líquido"],
       "datas": {"Competência": "dd/mm/yyyy"}
-    },
-    {
-      "id": 26,
-      "aba": "Produção",
-      "descricao": "Receita Produzida por Centro de Resultado (a mesma do painel Faturamento): cada atendimento com o médico, o procedimento, a operadora e o valor PRODUZIDO (faturado, não necessariamente recebido). Entra aqui só para o bloco de Repasse médico comparar o que cada médico produziu com o que a clínica lançou como Honorário Médico. Filtro de período próprio deste relatório (periodo)",
-      "periodo": "periodo",
-      "primeiro_mes": "2026-09",
-      "revisar_meses": 2,
-      "ordenar": ["Data"],
-      "numeros": ["Quantidade", "Valor"],
-      "datas": {"Data": "dd/mm/yyyy hh:mm"}
     }
   ]
 }

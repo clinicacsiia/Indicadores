@@ -16,10 +16,10 @@
     {
       "id": 13329,
       "aba": "Controle por Convênio",
-      "descricao": "Controle de Produção do Faturamento por Convênio: guias, produzido, recebido, glosa e saldo a receber",
+      "descricao": "Controle de Produção do Faturamento por Convênio: produzido, recebido e glosa. Desde nov/2026 vem uma linha por paciente (sem Qtd. Guias); o painel soma por convênio",
       "periodo": "periodo0",
       "ordenar": ["Convênio"],
-      "numeros": ["Qtd. Guias", "Produzido", "Recebido", "Glosa", "Glosa Acatada", "A Receber (Saldo)"]
+      "numeros": ["Produzido", "Recebido", "Glosa", "Glosa Acatada", "A Receber (Saldo)"]
     },
     {
       "id": 13328,

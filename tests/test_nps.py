@@ -58,8 +58,17 @@ class MargemDeErroTest(unittest.TestCase):
     def test_margem_pela_variancia_da_diferenca(self):
         # p = 0,6 e d = 0,1 em n = 100: var = (0,7 - 0,25) / 100 = 0,0045 -> erro padrao 6,708% -> 1,96 x = 13,1 pontos
         self.assertEqual(mn.margem_de(60, 10, 100), 13.1)
-        self.assertGreater(mn.margem_de(6, 1, 10), mn.margem_de(60, 10, 100))      # menos respostas, mais incerteza
-        self.assertEqual(mn.margem_de(10, 0, 10), 0.0)                              # todos promotores: sem variacao
+        self.assertGreater(mn.margem_de(18, 3, 30), mn.margem_de(60, 10, 100))     # menos respostas, mais incerteza
+        self.assertEqual(mn.margem_de(30, 0, 30), 0.0)                              # todos promotores: sem variacao
+
+    def test_poucas_respostas_nao_tem_margem_nem_mudanca_real(self):
+        """Com 3 respostas a formula dava ±0 e o painel chamava a diferenca de 'mudanca real'."""
+        self.assertIsNone(mn.margem_de(3, 0, 3))
+        self.assertIsNone(mn.margem_de(6, 1, 10))
+        self.assertIsNone(mn.margem_de(20, 3, mn.MINIMO_MARGEM - 1))
+        self.assertIsNotNone(mn.margem_de(20, 3, mn.MINIMO_MARGEM))
+        poucos = {"nps": 100.0, "margem": mn.margem_de(3, 0, 3)}
+        self.assertIsNone(mn.diferenca_confiavel(poucos, {"nps": 74.0, "margem": 8.0}))
         self.assertIsNone(mn.margem_de(0, 0, 0))
 
     def test_diferenca_dentro_da_margem_nao_e_mudanca(self):

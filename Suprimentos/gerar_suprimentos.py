@@ -394,7 +394,7 @@ def conferir(m: pd.DataFrame, s: pd.DataFrame, valor: dict, consumo: dict, prime
         com_custo = valor["linhas_com_valor"]
         add("atencao" if com_custo / max(valor["linhas"], 1) < 0.5 else "ok", "Custo registrado nas movimentações",
             f"Só <b>{n_br(com_custo)}</b> de {n_br(valor['linhas'])} movimentações ({n_br(com_custo / max(valor['linhas'], 1) * 100, 1)}%) têm valor; "
-            f"o custo está cadastrado em <b>{valor['itens_com_custo']}</b> de {valor['itens']} itens. O custo do consumo não pode ser calculado enquanto o valor unitário não for cadastrado.")
+            f"o custo está cadastrado em <b>{valor['itens_com_custo']}</b> de {valor['itens']} itens com movimentação. O custo do consumo não pode ser calculado enquanto o valor unitário não for cadastrado.")
         usuarios = m[M_USU].value_counts()
         if len(usuarios) and usuarios.iloc[0] / len(m) >= 0.8 and len(m) >= 50:
             add("info", "Quase tudo foi lançado por um só usuário",

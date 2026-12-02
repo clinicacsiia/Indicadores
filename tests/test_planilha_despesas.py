@@ -244,9 +244,9 @@ class PaginaTest(unittest.TestCase):
         self.assertEqual(set_["KLINGO"]["csi"], 1111.11)
         self.assertEqual([o["nome"] for o in F["meses"]["2026-09"]["outros"]], ["HYRS SERVIÇOS MÉDICOS"])    # a empresa JJ (categoria nova) fica de fora
 
-    def test_o_painel_depende_do_financeiro_para_a_pagina_se_refazer(self):
+    def test_o_painel_depende_do_financeiro_e_do_faturamento_para_a_pagina_se_refazer(self):
         import armazenamento as arm
-        self.assertEqual(arm.DEPENDENCIAS["despesas"], ["financeiro"])
+        self.assertEqual(arm.DEPENDENCIAS["despesas"], ["financeiro", "faturamento"])   # o Repasse usa a Receita Produzida do Faturamento
 
     def test_sem_financeiro_o_resto_da_aba_continua(self):
         import gerar_despesas as gd

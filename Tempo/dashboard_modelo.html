@@ -122,7 +122,7 @@ function kpisHtml(m, prev) {
   const rot = esc(m.rotulo);
   return `<div class="kpis">
     ${kpi(`Chegadas em ${rot}`, num(k.n), { destaque: 1, comp: pk ? comp(varPct(k.por_dia, pk.por_dia), 'por dia contra ' + antes) : (m.fechado ? (m.periodo ? 'Período fechado' : 'Mês fechado') : 'Mês em andamento'),
-      sub: `<b>${num(k.por_dia, 0)}</b> por dia em ${num(k.dias)} dias com movimento${k.hora_cheia == null ? '' : ` · mais cheio às <b>${hh(k.hora_cheia)}</b> (${num(k.hora_cheia_dia, 0)}/dia)`}` })}
+      sub: `<b>${num(k.por_dia, 0)}</b> por dia em ${num(k.dias)} dias com movimento${k.ultimo_dia ? ` (dados de ${dataBR(k.primeiro_dia)} a <b>${dataBR(k.ultimo_dia)}</b>)` : ''}${k.hora_cheia == null ? '' : ` · mais cheio às <b>${hh(k.hora_cheia)}</b> (${num(k.hora_cheia_dia, 0)}/dia)`}` })}
     ${kpi('Espera (mediana)', mn(k.espera.med), { classe: classeEspera(k.espera.med), comp: k.espera.med == null ? '' : comp(k.espera.med - L.espera_meta_min, `contra a meta de ${L.espera_meta_min} min`, { inverso: true, fmt: v => mn(v) }),
       sub: `Check-In até o início do atendimento · 90% esperam até <b>${mn(k.espera.p90)}</b> · ${num(k.espera.n)} medidos` })}
     ${kpi('Tempo total na clínica (mediana)', mn(k.tat.med), { comp: pk && pk.tat.med ? comp(varPct(k.tat.med, pk.tat.med), 'contra ' + antes, { inverso: true }) : '',

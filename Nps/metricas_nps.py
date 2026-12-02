@@ -27,9 +27,13 @@ def nps_de(prom: int, det: int, n: int):
     return None if not n else round((prom - det) / n * 100, 1)
 
 
+MINIMO_MARGEM = 30   # abaixo disso a conta da margem (aproximacao normal) nao vale: com 3 respostas iguais ela da ±0, que e falso
+
+
 def margem_de(prom: int, det: int, n: int):
-    """Meia-largura do intervalo de 95% do NPS, em pontos. Variância da diferença de proporções: (p + d - (p - d)²) / n."""
-    if not n:
+    """Meia-largura do intervalo de 95% do NPS, em pontos. Variância da diferença de proporções: (p + d - (p - d)²) / n.
+    None com menos de MINIMO_MARGEM respostas: a formula so vale para amostras maiores (com 3 promotores ela diria ±0)."""
+    if not n or n < MINIMO_MARGEM:
         return None
     p, d = prom / n, det / n
     return round(Z95 * math.sqrt(max(p + d - (p - d) ** 2, 0) / n) * 100, 1)

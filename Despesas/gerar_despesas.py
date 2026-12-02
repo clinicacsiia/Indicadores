@@ -41,7 +41,8 @@ MAX_LINHAS_MES = 400        # lancamentos listados por mes na tabela completa
 MIN_MESES_TENDENCIA = 3     # com menos meses fechados nao ha tendencia que se possa chamar de tendencia
 PRAZO_REPASSE_MESES = 1   # o repasse da producao de um mes costuma vencer ate o fim do mes seguinte: ate la nao e "repasse faltando"
 COMPRA_ESTOQUE = "Compra de Estoque"   # inicio da descricao dos lancamentos que o Suprimentos gera ao comprar
-ABA_PROD = "Produção"                   # #26 (Receita Produzida): o que cada medico produziu
+ABA_PROD = "Receita Produzida"          # #26 do painel Faturamento: o que cada medico produziu (a MESMA copia do Faturamento: com uma
+                                        # copia propria, as duas ficavam com horarios diferentes e a producao do mes nao batia)
 COLUNAS_PROD = ("Data", "Categoria", "Médico", "Procedimento", "Operadora", "Quantidade", "Valor")
 HONORARIO = "Honorário Médico"          # categoria das despesas que o painel trata como repasse
 TOP_MEDICOS = 12                        # medicos nos rankings (o resto vira "Demais")
@@ -58,18 +59,28 @@ def arquivo_dados() -> Path:
 
 
 def atualizar(forcar: bool = False, historico: bool = False) -> dict:
-    """Baixa os relatorios desta pasta e, em seguida, os de Financeiro (#798: a aba Planilha usa a empresa e o vencimento dele)."""
+    """Baixa os relatorios desta pasta e, em seguida, os de Financeiro (#798: a aba Planilha usa a empresa e o vencimento dele) e os de
+    Faturamento (#26: a producao de cada medico no bloco de Repasse)."""
     partes = [k.atualizar(PASTA, forcar=forcar, historico=historico)]
-    try:
-        pasta_fin = str(PASTA.parent / "Financeiro")
-        if pasta_fin not in sys.path:
-            sys.path.insert(0, pasta_fin)
-        import gerar_financeiro as gfin  # noqa: E402  (so aqui: Despesas abre sem o Financeiro)
-        partes.append(gfin.atualizar(forcar=forcar, historico=historico))
-    except Exception as e:   # noqa: BLE001 (sem o Financeiro, so a divisao CSI / CSI 2 fica desatualizada)
-        partes.append({"atualizou": False, "mensagem": f"Financeiro não atualizado ({type(e).__name__}: {e}).", "avisos": []})
+    for nome, modulo, falta in (("Financeiro", "gerar_financeiro", "só a divisão CSI / CSI 2 fica desatualizada"),
+                                ("Faturamento", "gerar_faturamento", "só a produção do Repasse médico fica desatualizada")):
+        try:
+            pasta = str(PASTA.parent / nome)
+            if pasta not in sys.path:
+                sys.path.insert(0, pasta)
+            partes.append(__import__(modulo).atualizar(forcar=forcar, historico=historico))   # so aqui: Despesas abre sem eles
+        except Exception as e:   # noqa: BLE001
+            partes.append({"atualizou": False, "mensagem": f"{nome} não atualizado ({type(e).__name__}: {e}; {falta}).", "avisos": []})
     return {"atualizou": any(p.get("atualizou") for p in partes), "mensagem": " ".join(p["mensagem"] for p in partes),
             "avisos": [a for p in partes for a in p.get("avisos", [])]}
+
+
+def producao_do_faturamento() -> pd.DataFrame | None:
+    """Aba Receita Produzida (#26) do painel Faturamento, ou None se ainda nao ha. Nunca derruba o painel."""
+    try:
+        return k.carregar(PASTA.parent / "Faturamento").get(ABA_PROD)
+    except Exception:   # noqa: BLE001
+        return None
 
 
 def lancamentos_do_financeiro() -> pd.DataFrame | None:
@@ -685,7 +696,7 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
             extras["planilha"] = pl.montar(d, lancamentos_do_financeiro(), inicio, ym_hoje)
 
             # ---- repasse medico (Honorario Medico lancado x producao de cada medico)
-            repasse = montar_repasse(d, abas.get(ABA_PROD), meses, ym_hoje, inicio, per=per)
+            repasse = montar_repasse(d, producao_do_faturamento(), meses, ym_hoje, inicio, per=per)
             extras["repasse"] = repasse
             atrasados = [e for e in repasse.get("sem_repasse", []) if not e["no_prazo"]] if repasse.get("ok") else []   # dentro do prazo (vencimento ainda por vir) nao alerta
             if atrasados:

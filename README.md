@@ -150,8 +150,11 @@ botão "Atualizar agora" (só admin) ou sozinho a cada 5 h  →  /api/atualizar?
   `PAINEL_FONTE=klingo` (variável da Vercel)
   volta ao caminho antigo, que consulta o Klingo direto.
 - **Horário:** as funções rodam com fuso de Brasília (`TZ=BRT3`), senão "hoje" viraria amanhã depois das 21h.
-- **Cron (opcional):** `vercel.json` agenda `/api/preaquecer` todo dia às 06:30 (Brasília) para refazer as páginas e o primeiro
-  acesso do dia não esperar a conta (a Cesta chega a levar mais de 1 min). Só funciona se existir a variável `CRON_SECRET`.
+- **Cron:** `vercel.json` agenda `/api/preaquecer` todo dia às 06:30 (Brasília): copia do banco os painéis vencidos e refaz as páginas,
+  começando pelo painel atualizado há mais tempo (os do fim da lista não ficam sempre "adiados" quando acaba o tempo da função).
+  **Só funciona se existir a variável `CRON_SECRET`**: sem ela a rota responde 403 e nenhum painel se renova sozinho (as abas ficam
+  cada uma com a data de quem a abriu por último; foi o que aconteceu até dez/2026). Para alinhar tudo na hora, o administrador tem
+  no Início o botão **Atualizar todos os painéis** (um `/api/atualizar` por painel, pelo navegador).
 - **Não existe na Vercel:** exportar PDF pelo Chromium do `exportar_pdf.py` (no site, a aba **Configurações → Extrair** gera o PDF pelo
   navegador: `/extrair` empilha os painéis e abre a impressão), acesso em rede/`.exe`, usuários próprios
   do portal e as "visões" em PDF do Atendimento. A aba **Metas** continua sendo a do site (abaixo); a base das Metas em Python
@@ -173,7 +176,8 @@ Os mesmos números aparecem em vários painéis, então cada palavra tem **um** 
 | **Repasse** | Honorário médico lançado nas despesas. | Despesas. |
 
 Regras que decorrem disso: o mês escolhido é o de **competência** (Faturamento, Indicadores) ou o de **vencimento** (Financeiro, Despesas) e o rótulo do filtro diz qual;
-"faturar" só vale para fatura (não para "gerar receita"); o relatório nº 13329 chama-se **Controle por Convênio** em todas as telas;
+"faturar" só vale para fatura (não para "gerar receita"); o relatório nº 13329 chama-se **Controle por Convênio** em todas as telas (desde nov/2026 o Klingo o devolve com uma linha por paciente
+e sem `Qtd. Guias`; o painel soma por convênio e mês, e o saldo "A Receber" desse formato, que vem negativo, não é usado);
 "A receber" no Financeiro é o que vence no mês, e nos Indicadores é o saldo do ciclo da competência (a tela explica a diferença);
 o bloco 2 dos Indicadores chama-se **Cobrança e recebimento** para não confundir com o painel Financeiro.
 
@@ -283,7 +287,7 @@ do CRM) e reduzir `janela_dias` dos relatórios por dia que sobraram.
    - `KLINGO_APP_TOKEN` — marcar *Sensitive*; Production (e Preview se for testar). É o mesmo token do secret da Edge Function.
    - `SUPABASE_SERVICE_ROLE_KEY` — **já existe** (criada pela integração Supabase), mas só em *Production*: marque também
      *Preview* se for testar um preview. Fica só no servidor (nunca `NEXT_PUBLIC_*`).
-   - `CRON_SECRET` — opcional, qualquer texto longo aleatório, para o cron diário.
+   - `CRON_SECRET` — qualquer texto longo aleatório. Sem ele o cron diário não renova nenhum painel.
 3. **Deploy:** publicar este branch (preview) e, conferido, juntar no branch de produção.
 4. **Configurações:** liberar cada painel para quem deve ver (administradores já veem todos).
 5. Em cada painel, como administrador: **Atualizar agora** (repetir se avisar que parou pelo tempo limite).
@@ -413,7 +417,7 @@ que agrupa por mês (KPIs, evolução, categorias, fornecedores, previsão, matr
 - Lançamento sem vencimento no Financeiro (emitido antes do período que o #798 baixa, ou Financeiro ainda não atualizado) fica no mês da competência e vira o aviso "Despesas sem
   data de vencimento" no alto do painel.
 - Os relatórios continuam baixados por competência (6 meses à frente). O que vence depois do último mês baixado fica de fora, para o último mês não aparecer incompleto.
-- **Vale para tudo, inclusive o Repasse médico:** o que conta é o mês em que o dinheiro sai. A produção médica (#26) continua pela data do atendimento, então o repasse de um mês costuma
+- **Vale para tudo, inclusive o Repasse médico:** o que conta é o mês em que o dinheiro sai. A produção médica (#26, a mesma aba "Receita Produzida" do Faturamento: o Despesas não tem cópia própria) continua pela data do atendimento, então o repasse de um mês costuma
   pagar a produção de meses anteriores (a proporção repasse/produção de um mês isolado varia).
 - As tabelas de lançamentos mostram só o Vencimento. Testes: `MesDeVencimentoTest` em `tests/test_planilha_despesas.py`.
 

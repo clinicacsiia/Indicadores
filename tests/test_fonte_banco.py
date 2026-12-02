@@ -205,6 +205,20 @@ class PainelDoBancoTest(unittest.TestCase):
         self.assertTrue(any("Exames por Perfil" in a for a in r["avisos"]), r)
         self.assertFalse([1 for (p, a, m) in BANCO.mes if a == "Exames por Perfil"])
 
+    def test_coluna_extra_sem_titulo_fica_de_fora_e_o_mes_entra(self):
+        """O Klingo passou a mandar colunas sem titulo (#13297, #13295): antes o mes inteiro era recusado e o painel parava."""
+        import armazenamento as arm
+        import klingo_relatorios as k
+        semear_cesta(Semeador())
+        for linha in BANCO.linhas_dw:
+            if linha["relatorio_id"] == "rel-13284":
+                linha["linha"]["col99"] = "3039,3040"
+        r = k.atualizar_do_banco(RAIZ / "Cesta")
+        self.assertTrue(any("Exames por Perfil" in a and "col99" in a for a in r["avisos"]), r)
+        linhas = arm.ler_aba("cesta", "Exames por Perfil")
+        self.assertEqual(len(linhas), 3 * len(meses("2026-09", HOJE_YM)))
+        self.assertFalse(any("col99" in x for x in linhas[0]))
+
     def test_desativado_no_banco_nao_alimenta_o_painel(self):
         import klingo_relatorios as k
         semear_cesta(Semeador())
