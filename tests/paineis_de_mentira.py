@@ -139,7 +139,7 @@ def pagina_suprimentos(de=None, ate=None) -> str:
 
 
 # ------------------------------------------------------------------ paineis so de dinheiro (heuristica)
-def _pagina_generica(painel: str) -> str:
+def _pagina_generica(painel: str, de=None, ate=None) -> str:
     """Pagina com dados de um painel qualquer: DataFrames montados do relatorios.json mais as colunas citadas no gerador. Serve de fumaca (o painel monta, sem erro de
     JavaScript) para os paineis so de dinheiro; nao tem a fidelidade das paginas acima e nao funciona com todos (Despesas pareia dois relatorios por ID)."""
     import importlib
@@ -174,7 +174,7 @@ def _pagina_generica(painel: str) -> str:
             d += timedelta(days=1)
         abas[rel["aba"]] = pd.DataFrame(linhas)
     with mock.patch.object(g.k, "carregar", lambda p: abas), mock.patch.object(g, "lido_com_cache", lambda arq, n, fn: abas, create=True):
-        return g.gerar(devolver_html=True)
+        return g.gerar(de, ate, devolver_html=True)
 
 
 @so_arquivos

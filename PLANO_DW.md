@@ -64,7 +64,7 @@ layout dos relatórios; coleta recente de cada relatório; carga do DW; **cópia
 | 0 | Painel Controle por Convênio lê o formato novo + alerta de dado velho (PR #85) | feita |
 | 1 | Rastreio marcação → fatura (`rastreio_marcacao`) | feita |
 | 2 | DW do **Faturamento**: stg, dims, fatos, mart, conciliação, carga com guarda, views admin | **feita nesta entrega** |
-| 3 | **Site lê o DW** no Faturamento: tela "Confiabilidade" (conciliação) e os números do painel vindos de `dw_mart_faturamento_mes_convenio` | pendente |
+| 3 | **Painel Faturamento só mostra o que o DW garante** (`certeza.py` + `public.dw_publicavel_servico`): mês sem certeza vira "dados em verificação" sem nenhum valor; Recebido/Glosa/A Receber somem até a fonte oficial ser definida; o painel confere o próprio cálculo contra o do banco. **Falta:** tela "Confiabilidade" e os cartões de posição de hoje (faturas em aberto / a enviar), que ainda não passam pelo DW | feita (parcial) |
 | 4 | **Corrigir o Financeiro** (créditos do #13295: usar `liquido/bruto/impostos` do DW) e os avisos dele | pendente |
 | 5 | DW das **Despesas/Financeiro** (#798, #13509, #13505, #13376, #13297) | pendente |
 | 6 | DW do **Atendimento/Metas/Cesta/Tempo/NPS** (#13339, #13402, #13404, #13397, #13280, #13697) | pendente |

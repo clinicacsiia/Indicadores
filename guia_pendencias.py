@@ -29,7 +29,7 @@ RELATORIOS = {
     13339: "Base das Metas (exames realizados)", 13402: "Atendimentos - Visão Gerencial de Produtividade, Espera e Receita - Mensal",
 }
 # alertas que dependem do mes escolhido na tela; os demais descrevem a posicao de hoje, igual em qualquer mes
-ESCOPO_MES = {"fat_sem_fatura", "fat_falta_faturar", "fat_pouco_recebido", "fat_glosa", "fat_receita_queda", "fat_producao_diverge",
+ESCOPO_MES = {"fat_em_verificacao", "fat_sem_fatura", "fat_falta_faturar", "fat_pouco_recebido", "fat_glosa", "fat_receita_queda", "fat_producao_diverge",
               "fin_pagar_maior", "des_zero", "des_repetidas", "des_sem_fornecedor", "sup_encerrados", "sup_parciais", "sup_sem_setor",
               "cesta_menor_fat", "cesta_atend_queda", "cesta_ticket_queda", "cesta_multi_queda", "cesta_valor_zero", "cesta_poucos_multi",
               "ate_abertos", "ate_sem_horario", "ate_valor_zero", "ate_horario", "ate_fim_junto", "ate_espera", "ate_duracao", "ate_producao", "ate_queda",
@@ -64,6 +64,11 @@ REGRAS = [
       "Na aba Configurações > Atualizar, peça a atualização do relatório. Se ela recusar com “o Klingo mudou o relatório”, o relatório ganhou ou perdeu colunas e o painel precisa ser adaptado.",
       "Confirme no histórico de atualizações do painel (mensagem “mantive o que já estava guardado”)."],
      "Some quando a aba voltar a ser atualizada (última atualização de hoje ou ontem)."),
+    ("faturamento", r"^Dados em verificação: ", "fat_em_verificacao", [26, 13329],
+     ["Abra Conciliação (public.dw_conciliacao) e veja qual verificação do mês não está “ok”.",
+      "Se for produção que os relatórios Receita Produzida (#26) e Controle por Convênio (#13329) não conferem: veja se há atendimento realizado ainda sem guia lançada e lance as guias.",
+      "Se for recebido: a clínica precisa definir qual relatório é a fonte oficial (dw.config, chave fonte_recebido)."],
+     "Some quando a conciliação do mês voltar a “ok”: o painel passa a mostrar os valores sozinho."),
     ("faturamento", r"^Faturas (paradas|esperando envio)", "fat_espera_envio", [13355],
      ["Abra o relatório de Faturas Emitidas no Klingo e use o período livre de Data de Emissão (do mês da fatura mais antiga da lista até hoje).",
       "Deixe só o status “A Enviar”. Procure cada fatura da lista pelo número (coluna Fatura - Id); a mais antiga atrasa mais o prazo de pagamento do convênio.",
@@ -366,6 +371,7 @@ REGRAS = [
 QUEM = {"csi": "Equipe da CSI: corrigir no Klingo", "gestao": "Gestão: decidir e justificar", "klingo": "Cobrar do Klingo/Yotech"}
 COMO = {
     "fat_espera_envio": (["Faturamento > Faturas"], "Localize a fatura pelo número, envie ao convênio e registre o protocolo. Se o convênio está no prazo habitual dele (GEAP, HAPVIDA, Hospital Santa Izabel, SUS), use Justificar e fechar com a data de envio.", "csi"),
+    "fat_em_verificacao": (["Faturamento > Guias: Situação A Faturar (AF), Mês", "Relatórios > Receita Produzida (#26)"], "Confira se há atendimentos do mês ainda sem guia lançada. Enquanto os relatórios não conferirem, o painel não mostra os valores do mês.", "csi"),
     "fat_dado_velho": (["Configurações do Indicadores > Atualizar", "Relatórios > Guias - Controle de Produção do Faturamento por Convênio - Mensal (#13329)"], "Peça a atualização do painel. Se ela recusar a cópia nova (“o Klingo mudou o relatório”), avise quem mantém o painel: o relatório ganhou ou perdeu colunas.", "klingo"),
     "fat_nunca_enviou": (["Faturamento > Faturas"], "Confirme se o envio desse convênio é feito fora do Klingo (portal) e registre o envio na fatura.", "csi"),
     "fat_canceladas": (["Faturamento > Faturas, filtrando a situação Cancelada"], "Cancelar para refazer pode ser normal: justifique explicando o motivo (por exemplo, refaturamento por glosa) ou investigue por que o convênio cancela tanto.", "gestao"),
