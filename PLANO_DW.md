@@ -48,7 +48,7 @@ Esperado, não é erro (para o aviso virar justificativa e não alarme): recebid
 `status`: `ok` · `divergente` · `desatualizado` · `indefinido` · `falhou`.
 Verificações: produzido #26 × #13329 por mês (limite `limite_producao_pct`, 2%); recebido nas 3 fontes; rastreio fecha (nenhuma marcação some); guia → fatura existe; crédito → fatura existe;
 layout dos relatórios; coleta recente de cada relatório; carga do DW; **cópia guardada de cada aba do painel** (pegaria o #13329 parado em 19/11).
-Regra de apresentação: indicador cuja verificação não está `ok` aparece **com selo**, nunca como número limpo.
+**Regra de apresentação (decisão da clínica, 03/12/2026): nunca mostrar dado sem certeza.** Indicador cuja verificação não está `ok` **não aparece** (vem nulo, com o motivo em `*_motivo`), nem com selo. O site só lê `public.dw_faturamento_publicavel`, que aplica a regra (migration `20261203150000`).
 
 ### Primeira carga (03/12/2026): o que a conciliação mostrou
 - Produzido #26 × #13329 (só convênios): set +0,04%, nov −0,13%, dez +0,09% → **conciliado**.
