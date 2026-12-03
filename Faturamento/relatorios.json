@@ -19,7 +19,8 @@
       "descricao": "Controle de Produção do Faturamento por Convênio: guias, produzido, recebido, glosa e saldo a receber",
       "periodo": "periodo0",
       "ordenar": ["Convênio"],
-      "numeros": ["Qtd. Guias", "Produzido", "Recebido", "Glosa", "Glosa Acatada", "A Receber (Saldo)"]
+      "agregar_por": "Convênio",
+      "numeros": ["Produzido", "Recebido", "Glosa", "Glosa Acatada", "A Receber (Saldo)"]
     },
     {
       "id": 13328,

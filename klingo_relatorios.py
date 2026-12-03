@@ -69,7 +69,8 @@ def meses_entre(inicio: str, fim: str) -> list[str]:
 # ---------------------------------------------------------------- consulta ao Klingo
 def colunas_exigidas(rel: dict) -> tuple[str, ...]:
     """Colunas que o relatorios.json declara (chave, numeros, datas). Se o Klingo tirar alguma do relatorio, a resposta e recusada."""
-    return tuple(dict.fromkeys([*rel.get("chave", []), *rel.get("numeros", []), *rel.get("datas", {})]))
+    extra = [rel["agregar_por"]] if rel.get("agregar_por") else []
+    return tuple(dict.fromkeys([*rel.get("chave", []), *extra, *rel.get("numeros", []), *rel.get("datas", {})]))
 
 
 def consultar(rel: dict, de: str, ate: str) -> dict:
@@ -150,7 +151,41 @@ def converter(rel: dict, brutas: list[dict], ym: str, agora: datetime) -> list[d
         r[COL_MES] = ym
         r[COL_EM] = agora
         linhas.append(r)
+    if rel.get("agregar_por") and linhas and COL_QTD not in linhas[0]:
+        linhas = agregar_por_chave(rel, linhas, ym, agora)
     return linhas
+
+
+COL_QTD = "Qtd. Guias"
+
+
+def agregar_por_chave(rel: dict, linhas: list[dict], ym: str, agora: datetime) -> list[dict]:
+    """Relatorio que o Klingo passou a devolver UMA LINHA POR GUIA (13329 Controle por Convenio) volta ao formato de uma linha por convenio
+    que os paineis leem: soma Produzido, Recebido, Glosa e Glosa Acatada, e `Qtd. Guias` = quantas linhas o convenio tem no mes.
+    O `A Receber (Saldo)` do relatorio NAO e usado: no formato novo ele vale -Produzido nas linhas ja recebidas e 0 nas demais (nao e saldo).
+    O saldo e calculado: Produzido - Recebido - Glosa Acatada (a glosa so sai do a-receber quando o convenio a acatou; a que esta em recurso segue a receber),
+    a mesma conta do painel Indicadores."""
+    chave = rel["agregar_por"]
+    soma = ["Produzido", "Recebido", "Glosa", "Glosa Acatada"]
+    grupos: dict = {}
+    for r in linhas:
+        nome = r.get(chave) or "(sem convênio)"
+        g = grupos.setdefault(nome, {chave: nome, COL_QTD: 0, **{c: None for c in soma}})
+        g[COL_QTD] += 1
+        for c in soma:
+            v = r.get(c)
+            if v is not None and not (isinstance(v, float) and v != v):
+                g[c] = (g[c] or 0.0) + float(v)
+    saida = []
+    for nome in sorted(grupos):
+        g = grupos[nome]
+        g["A Receber (Saldo)"] = round((g["Produzido"] or 0.0) - (g["Recebido"] or 0.0) - (g["Glosa Acatada"] or 0.0), 2)
+        for c in soma:
+            if g[c] is not None:
+                g[c] = round(g[c], 2)
+        g[COL_MES], g[COL_EM] = ym, agora
+        saida.append(g)
+    return saida
 
 
 # ---------------------------------------------------------------- leitura e gravacao do Excel

@@ -208,7 +208,7 @@ def criar_klingo(colunas_extras: dict[int, list[str]] | None = None, linhas_por_
     declarados = {}
     for pasta in ("Faturamento", "Financeiro", "Despesas", "Indicadores", "Cesta", "Suprimentos", "Atendimento"):
         for rel in json.loads((raiz / pasta / "relatorios.json").read_text(encoding="utf-8"))["relatorios"]:
-            titulos = list(dict.fromkeys([*rel.get("chave", []), *rel.get("numeros", []), *rel.get("datas", {})]))
+            titulos = list(dict.fromkeys([*rel.get("chave", []), *([rel["agregar_por"]] if rel.get("agregar_por") else []), *rel.get("numeros", []), *rel.get("datas", {})]))
             declarados[rel["id"]] = (titulos, set(rel.get("numeros", [])), set(rel.get("datas", {})), rel)
 
     class K(BaseHTTPRequestHandler):
