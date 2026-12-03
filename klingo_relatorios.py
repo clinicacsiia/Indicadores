@@ -337,7 +337,7 @@ def atualizar_do_banco(pasta: Path, forcar: bool = False, historico: bool = Fals
     def avisar_ignoradas(aba: str, ignoradas: set[str]) -> None:
         if ignoradas:
             avisos.append(f"{aba}: coluna(s) {', '.join(sorted(ignoradas, key=lambda c: (len(c), c)))} sem título no banco ficaram de fora "
-                          "(o painel não usa); as que ele usa estão todas lá.")
+                          "(relatório conferido: o painel não usa essas colunas e as que ele usa estão no lugar).")
 
     def gravou(aba: str, ym: str, n: int) -> None:
         r = resumo.setdefault(aba, {"aba": aba, "linhas": 0, "meses": []})
@@ -348,6 +348,7 @@ def atualizar_do_banco(pasta: Path, forcar: bool = False, historico: bool = Fals
     for rel in defn["relatorios"]:
         aba = rel["aba"]
         ignoradas: set[str] = set()
+        aceitar = bool(rel.get("colunas_sem_titulo_conferidas"))   # so relatorio conferido a mao ignora coluna sem titulo (ver fonte_banco.brutas)
         try:
             info = fb.relatorio(rel["id"])
             fb.conferir_pronto(info, rel["id"])
@@ -369,7 +370,7 @@ def atualizar_do_banco(pasta: Path, forcar: bool = False, historico: bool = Fals
             if antes and quando <= antes:
                 continue
             try:
-                brutas = fb.brutas(info["id"], tit, ultimo, ultimo, ignoradas)
+                brutas = fb.brutas(info["id"], tit, ultimo, ultimo, ignoradas, aceitar)
             except fb.DadosIncompletos as e:
                 avisos.append(f"{aba}: {e}; mantive o que já estava guardado.")
                 continue
@@ -390,7 +391,7 @@ def atualizar_do_banco(pasta: Path, forcar: bool = False, historico: bool = Fals
                 continue   # o painel ja tem dado igual ou mais novo
             de, ate = (f"{ym}-01", f"{ym}-01") if info.get("granularidade") == "mes" else (f"{ym}-01", fb.ultimo_dia(ym))
             try:
-                brutas = fb.brutas(info["id"], tit, de, ate, ignoradas)
+                brutas = fb.brutas(info["id"], tit, de, ate, ignoradas, aceitar)
             except fb.DadosIncompletos as e:
                 avisos.append(f"{aba} {ym}: {e}; mantive o que já estava guardado.")
                 continue

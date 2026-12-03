@@ -111,17 +111,23 @@ def cobertura_mes(info: dict, ym: str, exec_: dict[str, datetime], hoje: date) -
 
 
 # ---------------------------------------------------------------- linhas no formato do Klingo
-def brutas(relatorio_id: str, tit: dict[str, str], de: str, ate: str, ignoradas: set[str] | None = None) -> list[dict]:
+def brutas(relatorio_id: str, tit: dict[str, str], de: str, ate: str, ignoradas: set[str] | None = None,
+           aceitar_sem_titulo: bool = False) -> list[dict]:
     """Linhas {titulo: valor} dos periodos de..ate, como `klingo_relatorios.baixar_faixa` as devolvia (numeros como texto).
 
-    Coluna sem titulo no dicionario fica de fora (e entra em `ignoradas`, para virar aviso): o Klingo passou a mandar colunas extras
-    sem titulo em alguns relatorios (#13297, #13295) e, antes, isso travava o mes inteiro. As colunas que o painel usa sao conferidas
-    antes, pelo titulo (`klingo_relatorios.colunas_exigidas`): faltando alguma, o relatorio continua recusado."""
+    Coluna sem titulo no banco RECUSA o periodo (DadosIncompletos), a menos que `aceitar_sem_titulo`: quando o Klingo insere colunas
+    novas, as chaves (col0, col1...) podem mudar de lugar e os titulos guardados ficam trocados (#13295 em dez/2026: "Valor Bruto"
+    passou a trazer o liquido e "ISS" o bruto). So o relatorio conferido a mao (`colunas_sem_titulo_conferidas` no relatorios.json)
+    ignora as colunas sem titulo; elas entram em `ignoradas`, para virar aviso."""
     saida = []
     for linha, rep in linhas_do_periodo(relatorio_id, de, ate):
         sem_titulo = [k for k in linha if k not in tit]
-        if sem_titulo and ignoradas is not None:
-            ignoradas.update(sem_titulo)
+        if sem_titulo:
+            if not aceitar_sem_titulo:
+                raise DadosIncompletos(f"coluna(s) {', '.join(sorted(sem_titulo, key=lambda c: (len(c), c)))} sem título no banco: o Klingo "
+                                       "mudou o relatório e os títulos guardados podem estar trocados")
+            if ignoradas is not None:
+                ignoradas.update(sem_titulo)
         bruta = {tit[k]: (str(v) if type(v) in (int, float) else v) for k, v in linha.items() if k in tit}
         saida.extend(dict(bruta) for _ in range(max(rep, 1)))
     return saida

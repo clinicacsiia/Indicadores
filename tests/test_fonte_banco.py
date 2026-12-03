@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -205,8 +206,8 @@ class PainelDoBancoTest(unittest.TestCase):
         self.assertTrue(any("Exames por Perfil" in a for a in r["avisos"]), r)
         self.assertFalse([1 for (p, a, m) in BANCO.mes if a == "Exames por Perfil"])
 
-    def test_coluna_extra_sem_titulo_fica_de_fora_e_o_mes_entra(self):
-        """O Klingo passou a mandar colunas sem titulo (#13297, #13295): antes o mes inteiro era recusado e o painel parava."""
+    def test_coluna_sem_titulo_recusa_o_mes(self):
+        """Coluna nova sem titulo pode ter mudado as chaves de lugar (#13295 em dez/2026): o mes fica como estava e vira aviso."""
         import armazenamento as arm
         import klingo_relatorios as k
         semear_cesta(Semeador())
@@ -214,6 +215,26 @@ class PainelDoBancoTest(unittest.TestCase):
             if linha["relatorio_id"] == "rel-13284":
                 linha["linha"]["col99"] = "3039,3040"
         r = k.atualizar_do_banco(RAIZ / "Cesta")
+        self.assertTrue(any("Exames por Perfil" in a and "col99" in a and "trocados" in a for a in r["avisos"]), r)
+        self.assertEqual(arm.ler_aba("cesta", "Exames por Perfil"), [])
+
+    def test_coluna_sem_titulo_de_relatorio_conferido_fica_de_fora_e_o_mes_entra(self):
+        import armazenamento as arm
+        import klingo_relatorios as k
+        semear_cesta(Semeador())
+        for linha in BANCO.linhas_dw:
+            if linha["relatorio_id"] == "rel-13284":
+                linha["linha"]["col99"] = "3039,3040"
+        ler = k.ler_definicao
+
+        def conferido(pasta):
+            d = ler(pasta)
+            for rel in d["relatorios"]:
+                if rel["id"] == 13284:
+                    rel["colunas_sem_titulo_conferidas"] = "teste"
+            return d
+        with mock.patch.object(k, "ler_definicao", conferido):
+            r = k.atualizar_do_banco(RAIZ / "Cesta")
         self.assertTrue(any("Exames por Perfil" in a and "col99" in a for a in r["avisos"]), r)
         linhas = arm.ler_aba("cesta", "Exames por Perfil")
         self.assertEqual(len(linhas), 3 * len(meses("2026-09", HOJE_YM)))

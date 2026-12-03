@@ -592,15 +592,17 @@ Deno.serve(async (req: Request) => {
           }
         }
 
-        // Título do Klingo só entra se vier para todas as colunas: num upsert em lote, uma
-        // coluna sem título apagaria o que já estava gravado.
-        const gravaTitulos = Array.from(observadas.keys()).every((key) => titulos[key]);
+        // Títulos: a cada resposta que traz a lista de colunas, o título de TODAS as colunas vistas é regravado
+        // (null onde o Klingo não deu título). Antes só se gravava quando todas tinham título; quando o Klingo
+        // inseriu colunas sem título no #13295, as chaves mudaram de lugar e os títulos velhos ficaram trocados
+        // ("Valor Bruto" passou a apontar para o líquido). Resposta sem lista de colunas não mexe nos títulos.
+        const gravaTitulos = Object.keys(titulos).length > 0;
         const colunasPayload = Array.from(observadas.entries()).map(([coluna_key, tipo_observado]) => ({
           relatorio_id: relatorio.id,
           coluna_key,
           tipo_observado,
           last_seen_at: agora,
-          ...(gravaTitulos ? { titulo_klingo: titulos[coluna_key] } : {}),
+          ...(gravaTitulos ? { titulo_klingo: titulos[coluna_key] ?? null } : {}),
         }));
         const { error: colunaError } = await supabase
           .from("dim_relatorio_coluna")

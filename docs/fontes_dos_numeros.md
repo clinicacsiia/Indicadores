@@ -13,7 +13,7 @@ A lista completa de colunas de cada relatório está em `*/relatorios.json`; o q
 | Faturamento | #13355 | Faturas Emitidas | Cada fatura emitida, com status (a enviar, enviada...). |
 | Financeiro | #798 | Lançamentos | Receitas e despesas lançadas, pelo vencimento. |
 | Financeiro | #13297 | Recebimento Particular | Vendas particulares com taxa e líquido (cartão, Pix, dinheiro), pelo mês do atendimento. |
-| Financeiro | #13295 | Créditos de Convênio | Recebimentos de convênio identificados, com glosa e impostos. |
+| Financeiro | #13295 | Créditos de Convênio | Recebimentos de convênio identificados, com glosa e impostos. **Bloqueado desde 03/12/2026**: o Klingo inseriu colunas sem título e os títulos guardados ficaram trocados ("Valor Bruto" traz o líquido, "ISS" o bruto, "Valor Recebido" o total de impostos). O painel só volta a copiar depois que a coleta regravar os títulos e alguém conferir. |
 | Despesas | #13505 / #13509 | Despesas / Líquido | Lançamentos de despesa (bruto e líquido), pelo vencimento. |
 | Indicadores | #13374 | Guias | Cada guia com situação. **Parado**: passa de 16.000 linhas e não tem filtro de data. |
 | Indicadores | #13375 | Glosas e Recursos | **Parado**: o Klingo devolve erro. Glosa total/acatada ficam ocultas. |
@@ -22,7 +22,7 @@ A lista completa de colunas de cada relatório está em `*/relatorios.json`; o q
 | Cesta | #13280 / #13284 / #13285 | Base Cesta / Exames / Procedimentos por Perfil | Paciente e atendimento pelo **Id**. |
 | NPS | #13697 | NPS | Notas por marcação. |
 | Suprimentos | #13385 / #13387 | Movimentações / Solicitações | Entradas e saídas de estoque; pedidos dos setores. |
-| (em teste) | #15045 | — | Relatório novo do faturamento, em descoberta no banco desde 03/12/2026 (ainda não alimenta painel). |
+| (em teste) | #15045 | — | Relatório novo do faturamento: uma linha por fatura recebida, com Convênio, Fatura, Nº NF, Data do Recebimento, Valor Bruto, Glosa, **Glosa Recuperada, Glosa Definitiva, Saldo de Glosa**, ISS, IR, PIS, COFINS, CSLL, Total de Impostos e Valor Líquido. Títulos completos e corretos. Em descoberta desde 03/12/2026 (ainda não alimenta painel). |
 
 ## Números de nome parecido
 
@@ -47,5 +47,8 @@ A lista completa de colunas de cada relatório está em `*/relatorios.json`; o q
 - A coleta recusa a resposta do Klingo quando o número de linhas recebido difere do anunciado (`result.rows`), e o período fica para a próxima rodada
   (no código desde 03/12/2026; vale depois de publicar a função: `supabase functions deploy sync-relatorios-dw`).
 - A coleta pede um mês (ou um dia) por vez; um período nunca atravessa a virada do ano.
-- Coluna exigida que some do relatório: a cópia é recusada e vira aviso. Coluna extra sem título: é ignorada e vira aviso.
+- Coluna exigida que some do relatório: a cópia é recusada e vira aviso.
+- Coluna sem título: a cópia é recusada (as chaves podem ter mudado de lugar), a menos que o relatório esteja marcado como
+  conferido (`colunas_sem_titulo_conferidas` no `relatorios.json`; hoje só o #13297).
+- Créditos de Convênio: mês em que "Total de Impostos" ≠ ISS + IR + PIS + COFINS + CSLL sai do painel, com alerta crítico.
 - Painel com dados de mais de 2 dias: aviso vermelho no topo, com a data e a idade dos dados.
