@@ -49,6 +49,30 @@ FAIXAS_ESPERA = [(1, "Hoje ou ontem", "var(--s1)"), (7, "2 a 7 dias", "var(--war
                  (15, "8 a 15 dias", "var(--serious)"), (10 ** 6, "Mais de 15 dias", "var(--crit)")]
 
 
+DIAS_DADO_VELHO = 2            # aba do painel sem nenhuma atualizacao ha mais que isso: a copia guardada esta velha (a coleta roda a cada 5 h)
+ALERTAS_DADO_VELHO: list[dict] = []   # preenchida em gerar(); entra nos alertas de todos os meses
+
+
+def dados_velhos(abas: dict, hoje: date) -> list[dict]:
+    """Alerta para cada aba cuja ultima atualizacao (coluna `Atualizado em`) e mais velha que DIAS_DADO_VELHO dias.
+    Acontece quando o Klingo muda o relatorio e a atualizacao passa a recusar a copia nova ("mantive o que ja estava guardado"):
+    os numeros continuam na tela, mas sao de outro dia. Sem este alerta ninguem percebia."""
+    out = []
+    for nome in (ABA_PROD, ABA_CTRL, ABA_ABERTO, ABA_FAT):
+        df = abas.get(nome)
+        if df is None or not len(df) or k.COL_EM not in df:
+            continue
+        ultima = pd.to_datetime(df[k.COL_EM], errors="coerce").max()
+        if pd.isna(ultima):
+            continue
+        dias = (hoje - ultima.date()).days
+        if dias > DIAS_DADO_VELHO:
+            out.append({"nivel": "critico", "titulo": f"Dados desatualizados: {nome}",
+                        "texto": f"A aba <b>{html.escape(nome)}</b> foi atualizada pela última vez em <b>{ultima.strftime('%d/%m/%Y')}</b> (há <b>{dias}</b> dias). "
+                                 f"Os números dela na tela são dessa data e não batem com as demais abas. Provável causa: o Klingo mudou o relatório e a atualização recusou a cópia nova."})
+    return out
+
+
 def arquivo_dados() -> Path:
     return k.planilha_de(PASTA)
 
@@ -637,6 +661,7 @@ def montar_mes(ym: str, prod: pd.DataFrame, ctrl: pd.DataFrame, aberto: dict, ho
         alertas.append({"nivel": "info", "titulo": "Mix de pagadores",
                         "texto": f"Particular: <b>{particular / receita * 100:.0f}%</b> da produção · Convênios: <b>{(receita - particular) / receita * 100:.0f}%</b>."})
     alertas += alertas_faturas(fg, funil_ref, rot_ref)
+    alertas += [dict(a) for a in ALERTAS_DADO_VELHO]
     ordem = {"critico": 0, "atencao": 1, "ok": 2, "info": 3}
     alertas.sort(key=lambda a: ordem[a["nivel"]])
     gp.anotar("faturamento", alertas, per.chave if per else ym)
@@ -723,6 +748,7 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
     abas = k.carregar(PASTA)
     prod, ctrl, ab = abas[ABA_PROD], consolidar_controle(abas[ABA_CTRL]), abas[ABA_ABERTO]
     fat_todas = preparar_faturas(abas[ABA_FAT])
+    ALERTAS_DADO_VELHO[:] = dados_velhos(abas, date.today())
     # Fatura emitida antes do Klingo e de teste (ou do sistema anterior): nao entra em prazo aprendido, cancelamento, SUS mes a mes nem funil.
     # A conferencia com as Faturas em Aberto olha tudo, para nao acusar diferenca que so existe por causa do recorte.
     fat = faturas_do_klingo(fat_todas)

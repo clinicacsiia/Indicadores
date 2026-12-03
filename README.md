@@ -727,6 +727,28 @@ Ative poucos relatórios por vez: a função consulta todos os ativos em
 sequência numa única execução, e muitos de uma vez podem estourar o tempo
 limite da Edge Function.
 
+### Rastreio ponta a ponta: marcação → atendimento → guia → fatura (`rastreio_marcacao`)
+
+Os relatórios do Klingo só se ligam onde têm um ID em comum. A visão `rastreio_marcacao` (uma linha por marcação, 25.705 em 03/12/2026) usa os que existem
+e `rastreio_cobertura` mostra quantas marcações chegam a cada etapa (a soma fecha com o total: nada some em silêncio). Só leitura, `security_invoker` (só administrador
+lê, como `fact_relatorio_linha`); migration `20261203120000_rastreio_marcacao_atendimento.sql`.
+
+| Ligação | Chave | Casam (03/12/2026) |
+| --- | --- | --- |
+| #13825 Agendamentos → #13697 NPS | Id da Marcação | 429 de 495 |
+| #13825 → #13374 Guias com Situação | Id do Atendimento | 8.915 de 10.129 |
+| #13374 → #13355 Faturas emitidas | Fatura - Id | 934 de 934 |
+| #13374 → #13295 Créditos de fatura | Fatura | 133 de 133 |
+
+**Não ligam por ID** (não existe ID em comum): #26 Receita Produzida, #13329 Controle por Convênio, #13339 Metas, #13402/#13404 Atendimentos, #13280 Cesta
+(o "Atendimento - Id" dele guarda a quantidade, sempre 1; o Paciente - Id **não** é o Prontuário do #13825), #13297 particular (idem) e #13328 Faturas em aberto
+("Nº do Lote" não é o Fatura - Id: 6 de 903). Esses se comparam por convênio, mês e valor, nunca linha a linha.
+
+Etapas (`etapa_alcancada`): 1 cancelada sem atendimento · 2 sem atendimento (não compareceu ou ainda não ocorreu) · 4 atendido mas consta cancelada (conferir) ·
+5 atendido sem guia (particular não tem guia; convênio do mês corrente ainda não lançou) · 6 guia sem fatura (ciclo normal no mês corrente) · 7 completo.
+As colunas `colN` estão fixas na visão: se o Klingo mudar um relatório, `select * from rastreio_conferir_colunas()` lista o que mudou de lugar (vazio = tudo certo).
+A visão lê 4 relatórios (~9 s cada na primeira leitura): use em consulta pontual, não em tela que recarrega sozinha.
+
 ### Dicionário de colunas (`dim_relatorio_coluna`)
 
 Os relatórios do Klingo vêm com colunas genéricas (`col1`, `col2`, ...) sem

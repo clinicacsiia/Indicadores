@@ -59,6 +59,11 @@ ATUALIZACOES = {
 # (painel, regex do titulo, id, relatorios, passos, resolve)
 REGRAS = [
     # ------------------------------------------------------------------ Faturamento
+    ("faturamento", r"^Dados desatualizados: ", "fat_dado_velho", [13329],
+     ["Abra a tela Início e veja o relatório da aba citada: a última atualização e as falhas seguidas aparecem lá.",
+      "Na aba Configurações > Atualizar, peça a atualização do relatório. Se ela recusar com “o Klingo mudou o relatório”, o relatório ganhou ou perdeu colunas e o painel precisa ser adaptado.",
+      "Confirme no histórico de atualizações do painel (mensagem “mantive o que já estava guardado”)."],
+     "Some quando a aba voltar a ser atualizada (última atualização de hoje ou ontem)."),
     ("faturamento", r"^Faturas (paradas|esperando envio)", "fat_espera_envio", [13355],
      ["Abra o relatório de Faturas Emitidas no Klingo e use o período livre de Data de Emissão (do mês da fatura mais antiga da lista até hoje).",
       "Deixe só o status “A Enviar”. Procure cada fatura da lista pelo número (coluna Fatura - Id); a mais antiga atrasa mais o prazo de pagamento do convênio.",
@@ -361,6 +366,7 @@ REGRAS = [
 QUEM = {"csi": "Equipe da CSI: corrigir no Klingo", "gestao": "Gestão: decidir e justificar", "klingo": "Cobrar do Klingo/Yotech"}
 COMO = {
     "fat_espera_envio": (["Faturamento > Faturas"], "Localize a fatura pelo número, envie ao convênio e registre o protocolo. Se o convênio está no prazo habitual dele (GEAP, HAPVIDA, Hospital Santa Izabel, SUS), use Justificar e fechar com a data de envio.", "csi"),
+    "fat_dado_velho": (["Configurações do Indicadores > Atualizar", "Relatórios > Guias - Controle de Produção do Faturamento por Convênio - Mensal (#13329)"], "Peça a atualização do painel. Se ela recusar a cópia nova (“o Klingo mudou o relatório”), avise quem mantém o painel: o relatório ganhou ou perdeu colunas.", "klingo"),
     "fat_nunca_enviou": (["Faturamento > Faturas"], "Confirme se o envio desse convênio é feito fora do Klingo (portal) e registre o envio na fatura.", "csi"),
     "fat_canceladas": (["Faturamento > Faturas, filtrando a situação Cancelada"], "Cancelar para refazer pode ser normal: justifique explicando o motivo (por exemplo, refaturamento por glosa) ou investigue por que o convênio cancela tanto.", "gestao"),
     "fat_sem_valor": (["Faturamento > Faturas"], "Abra a fatura: se está sem guias, cancele; se estava esperando guia, preencha o valor.", "csi"),
