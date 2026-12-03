@@ -102,7 +102,7 @@ function kpisHtml(m, prev) {   // prev: mes (ou periodo) anterior, so para razoe
     ${fr.tem && fr.produzido ? kpi('Produzido ainda sem fatura', brlc(fr.falta), { titulo: brl(fr.falta), comp: `<b>${pct(fr.pct_falta, 0)}</b> dos ${brlc(fr.produzido)} produzidos`, sub: `convênios em ${esc(fr.rotulo)}` }) : ''}
     ${kpi('Recebido dos convênios', pct(rec), { comp: `de ${brlc(k.ref_prod)} produzidos em ${esc(k.ref_rotulo)}` })}
     ${kpi('Particular na produção', pct(k.particular_pct, 0), { comp: comp(dPart, 'contra ' + antes, { unidade: 'pp' }), sub: `${brlc(k.particular)} · convênios ${pct(k.particular_pct == null ? null : 100 - k.particular_pct, 0)}` })}
-    ${kpi('Procedimentos realizados', num(k.procedimentos), { comp: comp(dTicket, 'no ticket médio contra ' + antes), sub: `Ticket médio <b>${k.ticket == null ? '—' : brl(k.ticket)}</b> · ${num(k.pacientes)} pacientes` })}
+    ${kpi('Procedimentos realizados', num(k.procedimentos), { comp: comp(dTicket, 'no ticket médio contra ' + antes), sub: `Ticket médio <b>${k.ticket == null ? '—' : brl(k.ticket)}</b> · ${num(k.pacientes)} pacientes${k.pacientes_por_nome ? ' (contados pelo nome: o relatório não traz o Id)' : ''}` })}
   </div>`;
 }
 

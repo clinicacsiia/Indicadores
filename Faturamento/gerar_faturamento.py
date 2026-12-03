@@ -550,7 +550,9 @@ def montar_mes(ym: str, prod: pd.DataFrame, ctrl: pd.DataFrame, aberto: dict, ho
     receita = float(p["Valor"].sum())
     qtd = float(p["Quantidade"].sum())
     particular = float(p.loc[p["Operadora"].map(norm) == PARTICULAR, "Valor"].sum())
-    pacientes = int(p["Paciente"].nunique())
+    # Paciente pelo Id quando o relatorio traz (dois pacientes com o mesmo nome contam dois); o #26 hoje so traz o nome.
+    pac_por_id = "Paciente - Id" in p.columns and p["Paciente - Id"].notna().any()
+    pacientes = int(p["Paciente - Id" if pac_por_id else "Paciente"].nunique())
 
     # comparacao com o mes anterior: mes fechado -> total x total; mes aberto -> mesmo ponto (dias completos)
     ref_valor, ref_txt, variacao = None, None, None
@@ -668,7 +670,7 @@ def montar_mes(ym: str, prod: pd.DataFrame, ctrl: pd.DataFrame, aberto: dict, ho
 
     return {
         "rotulo": rot, "fechado": fechado, "tem_dados": bool(len(p)), "ym_ant": ym_ant,        "ultimo_registro": p["Data"].max().strftime("%d/%m/%Y %H:%M") if len(p) else None,
-        "kpi": {"receita": receita, "procedimentos": qtd, "pacientes": pacientes,
+        "kpi": {"receita": receita, "procedimentos": qtd, "pacientes": pacientes, "pacientes_por_nome": not pac_por_id,
                 "ticket": receita / qtd if qtd else None, "particular": particular,
                 "particular_pct": particular / receita * 100 if receita else None,
                 "variacao": variacao, "ref_txt": ref_txt, "ritmo": ritmo, "projecao": projecao,

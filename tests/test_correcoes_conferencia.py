@@ -130,5 +130,26 @@ class OrdemDoCronTest(unittest.TestCase):
             self.assertEqual(pn.ordem_do_cron(["a", "b"]), ["a", "b"])
 
 
+class CreditosComColunasTrocadasTest(unittest.TestCase):
+    """Fatura 20 (PROMEDICA, 24/11/2026): bruto 180,20, impostos 16,49 (ISS 5,41 IR 2,70 PIS 1,17 COFINS 5,41 CSLL 1,80), liquido 163,71."""
+
+    def linha(self, mes, trocada):
+        if trocada:   # como o #13295 ficou no banco: titulos velhos sobre as colunas novas
+            v = {"Valor Bruto": 163.71, "Valor Recebido": 16.49, "ISS": 180.20, "IR": 5.41, "PIS": 2.70, "COFINS": 1.17, "CSLL": 5.41,
+                 "Total de Impostos": 1.80, "Valor Líquido": 16.49, "Glosa (calculada)": 163.71}
+        else:
+            v = {"Valor Bruto": 180.20, "Valor Recebido": 180.20, "ISS": 5.41, "IR": 2.70, "PIS": 1.17, "COFINS": 5.41, "CSLL": 1.80,
+                 "Total de Impostos": 16.49, "Valor Líquido": 163.71, "Glosa (calculada)": 0.0}
+        return {k.COL_MES: mes, "Convênio": "PROMEDICA", "Data do Recebimento": pd.Timestamp(f"{mes}-24"), **v}
+
+    def test_mes_com_colunas_trocadas_sai_e_os_outros_ficam(self):
+        sys.path.insert(0, str(RAIZ / "Financeiro"))
+        import gerar_financeiro as gfin
+        cred = pd.DataFrame([self.linha("2026-10", False), self.linha("2026-11", True), self.linha("2026-11", True)])
+        ok, ruins = gfin.creditos_conferidos(cred)
+        self.assertEqual(ruins, ["2026-11"])
+        self.assertEqual(list(ok[k.COL_MES]), ["2026-10"])
+
+
 if __name__ == "__main__":
     unittest.main()

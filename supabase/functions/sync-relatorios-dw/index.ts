@@ -192,6 +192,16 @@ async function fetchReportOnce(klingoId: string, de: string, ate: string, token:
       `O pedido de ${de} a ${ate} trouxe ${data.length} linhas (máximo ${MAX_LINHAS_POR_PEDIDO} por chamada): mude dim_relatorio.granularidade para 'dia' e coleta por dia`,
     );
   }
+  // Conferência do total: sem corte, o Klingo anuncia em result.rows quantas linhas o relatório tem. Se chegou menos (ou mais),
+  // a resposta veio incompleta e o período NÃO pode ser marcado como coletado (mesma regra do painel em Python,
+  // extrair_laudo.validar_resposta). A coleta falha, vira alerta e o período é pedido de novo na próxima rodada.
+  if (!cortado) {
+    const rows = payload.result?.rows;
+    const anunciadas = rows === undefined || rows === null || rows === "" ? NaN : Number(rows);
+    if (Number.isFinite(anunciadas) && anunciadas !== data.length) {
+      throw new Error(`Resposta incompleta: o Klingo anunciou ${anunciadas} linhas e mandou ${data.length} (${de} a ${ate})`);
+    }
+  }
   return { data, titulos: extrairTitulos(payload.result), periodoConfirmado, cortado };
 }
 
@@ -582,15 +592,17 @@ Deno.serve(async (req: Request) => {
           }
         }
 
-        // Título do Klingo só entra se vier para todas as colunas: num upsert em lote, uma
-        // coluna sem título apagaria o que já estava gravado.
-        const gravaTitulos = Array.from(observadas.keys()).every((key) => titulos[key]);
+        // Títulos: a cada resposta que traz a lista de colunas, o título de TODAS as colunas vistas é regravado
+        // (null onde o Klingo não deu título). Antes só se gravava quando todas tinham título; quando o Klingo
+        // inseriu colunas sem título no #13295, as chaves mudaram de lugar e os títulos velhos ficaram trocados
+        // ("Valor Bruto" passou a apontar para o líquido). Resposta sem lista de colunas não mexe nos títulos.
+        const gravaTitulos = Object.keys(titulos).length > 0;
         const colunasPayload = Array.from(observadas.entries()).map(([coluna_key, tipo_observado]) => ({
           relatorio_id: relatorio.id,
           coluna_key,
           tipo_observado,
           last_seen_at: agora,
-          ...(gravaTitulos ? { titulo_klingo: titulos[coluna_key] } : {}),
+          ...(gravaTitulos ? { titulo_klingo: titulos[coluna_key] ?? null } : {}),
         }));
         const { error: colunaError } = await supabase
           .from("dim_relatorio_coluna")

@@ -102,6 +102,18 @@ class PainelBaseJsTest(unittest.TestCase):
             self.assertEqual(com[chave], sem[chave], chave)
             self.assertNotEqual(com[chave], "")
 
+    def test_aviso_de_dado_velho(self):
+        corpo = """
+        const agora = Date.UTC(2026, 11, 3, 12) ;
+        saida.novo = avisoDadoVelho(agora / 1000 - 86400, agora);
+        saida.velho = avisoDadoVelho(agora / 1000 - 35 * 86400, agora);
+        saida.sem = avisoDadoVelho(0, agora);
+        """
+        r = self.rodar(corpo, sem_fin=False)
+        self.assertEqual(r["novo"], "")
+        self.assertEqual(r["sem"], "")
+        self.assertIn("há 35 dias", r["velho"])
+
     def test_elementos_data_fin_saem_para_quem_nao_pode(self):
         corpo = """
         $('conteudo').innerHTML = '<div class="tier"><div class="tier-h"><b>Resumo</b></div><section><h2>Normal</h2><p id="n">ok</p></section><section data-fin id="sf"><h2>Dinheiro</h2></section></div>';

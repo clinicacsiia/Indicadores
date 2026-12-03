@@ -163,7 +163,7 @@ function detalhes(m) {
   if (c) {
     const linhas = D.creditos.length ? tabela([{ t: 'Recebido em' }, { t: 'Convênio' }, { t: 'Valor recebido', n: 1 }, { t: 'Impostos', n: 1 }, { t: 'Líquido', n: 1 }, { t: 'Glosa', n: 1 }],
       D.creditos.map(x => [dataBR(x.data), esc(bonito(x.convenio)), brlOu(x.recebido), brlOu(x.impostos), brlOu(x.liquido), brlOu(x.glosa)])) : '<p class="vazio">Nenhum crédito de convênio identificado.</p>';
-    const ref = c.produzido ? `Em ${esc(c.ref)}: produzido com convênios <b>${brl(c.produzido)}</b> · créditos identificados <b>${brl(c.recebido)}</b> (${pct(c.recebido / c.produzido * 100)}).` : 'Abra o painel de Faturamento para comparar com o produzido.';
+    const ref = c.produzido ? `Em ${esc(c.ref)}: produzido com convênios <b>${brl(c.produzido)}</b> · créditos identificados ${c.recebido == null ? '<b>—</b> (relatório com colunas trocadas; veja o alerta)' : `<b>${brl(c.recebido)}</b> (${pct(c.recebido / c.produzido * 100)})`}.` : 'Abra o painel de Faturamento para comparar com o produzido.';
     it.push(acordeao('Créditos de convênio', `<p class="nota">${ref}</p>${linhas}`, { dica: `${D.creditos.length} créditos` }));
   }
   if (D.invalidas && D.invalidas.length) it.push(acordeao('Dados para corrigir no Klingo', `<p class="nota">Estes lançamentos ficam de fora dos cálculos por vencimento até a data ser corrigida.</p>` + tabela([{ t: 'Lanç.' }, { t: 'Histórico', txt: 1 }, { t: 'Emissão' }, { t: 'Problema' }, { t: 'Valor', n: 1 }],
