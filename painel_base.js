@@ -612,8 +612,27 @@ function barraCarregando() {
   return { mostrar: () => b.classList.add('ativa'), esconder: () => b.classList.remove('ativa') };
 }
 
+// Dado velho: a pagina mostra os numeros da ultima copia, e sem cron (ou com o Klingo recusando a copia) eles podem ter semanas.
+// Aviso fixo no topo, separado do #aviso (que o botao Atualizar reescreve), com a data e a idade dos dados.
+const DIAS_DADO_VELHO = 2;
+function avisoDadoVelho(versao, agoraMs = Date.now()) {
+  if (!versao) return '';
+  const dias = Math.floor((agoraMs / 1000 - versao) / 86400);
+  if (dias <= DIAS_DADO_VELHO) return '';
+  const quando = new Date(versao * 1000).toLocaleDateString('pt-BR');
+  return `<b>Dados de ${quando} (há ${dias} dias).</b> Este painel não foi atualizado desde então: os números não incluem o que aconteceu depois e não batem com os painéis atualizados hoje.`;
+}
+function mostrarDadoVelho(versao) {
+  const html = avisoDadoVelho(versao), ref = $('aviso');
+  if (!html || !ref || $('aviso-velho')) return;
+  const el = document.createElement('div');
+  el.className = 'aviso'; el.id = 'aviso-velho'; el.dataset.tipo = 'erro'; el.setAttribute('role', 'alert'); el.innerHTML = html;
+  ref.parentNode.insertBefore(el, ref);
+}
+
 // botao "Atualizar agora" + verificacao periodica (precisa do servidor do portal)
 function iniciarAtualizacao(versaoAtual) {
+  mostrarDadoVelho(versaoAtual);
   const servido = location.protocol.startsWith('http');
   const btn = $('btn-atualizar');
   const barra = barraCarregando();

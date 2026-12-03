@@ -192,6 +192,16 @@ async function fetchReportOnce(klingoId: string, de: string, ate: string, token:
       `O pedido de ${de} a ${ate} trouxe ${data.length} linhas (máximo ${MAX_LINHAS_POR_PEDIDO} por chamada): mude dim_relatorio.granularidade para 'dia' e coleta por dia`,
     );
   }
+  // Conferência do total: sem corte, o Klingo anuncia em result.rows quantas linhas o relatório tem. Se chegou menos (ou mais),
+  // a resposta veio incompleta e o período NÃO pode ser marcado como coletado (mesma regra do painel em Python,
+  // extrair_laudo.validar_resposta). A coleta falha, vira alerta e o período é pedido de novo na próxima rodada.
+  if (!cortado) {
+    const rows = payload.result?.rows;
+    const anunciadas = rows === undefined || rows === null || rows === "" ? NaN : Number(rows);
+    if (Number.isFinite(anunciadas) && anunciadas !== data.length) {
+      throw new Error(`Resposta incompleta: o Klingo anunciou ${anunciadas} linhas e mandou ${data.length} (${de} a ${ate})`);
+    }
+  }
   return { data, titulos: extrairTitulos(payload.result), periodoConfirmado, cortado };
 }
 
