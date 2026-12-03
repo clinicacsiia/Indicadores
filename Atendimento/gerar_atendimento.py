@@ -700,7 +700,7 @@ def alertas_do_mes(m: pd.DataFrame, rot: str, p: dict, hoje: date, ctx: dict) ->
                            [[i["grupo"], i["nome"], i["meta"], round(i["ref"]), f"{i['ratio']:.0f}%", "Meta baixa" if i["leitura"] == "baixa" else "Meta alta ou pouca demanda"] for i in rev], numericas=(2, 3, 4)))
         if mt["fora_pct"] >= 10:
             novo("info", "Atendimentos sem nenhuma meta",
-                 f"<b>{mt['total_fora']}</b> atendimentos ({txt_pct(mt['fora_pct'])}) de {rot} não entram em nenhuma meta. Os maiores: "
+                 f"<b>{mt['total_fora']}</b> de {mt['total_atendimentos']} atendimentos da base das Metas ({txt_pct(mt['fora_pct'])}) de {rot} não entram em nenhuma meta. Os maiores: "
                  + ", ".join(f"{esc(f['Procedimento'])} ({f['qtd']})" for f in mt["fora"][:3]) + ". Se algum deles deve ter meta, inclua no metas.json.", mt["total_fora"],
                  gp.tabela(["Unidade", "Especialidade", "Procedimento", "Atendimentos"], [[f["Unidade"], f["Especialidade"], f["Procedimento"], f["qtd"]] for f in mt["fora"]], numericas=(3,)))
         difs = [c for c in mt["conferencia"] if c["dif"] is not None and abs(c["dif"]) > p["diferenca_metas_pct"]]

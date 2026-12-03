@@ -301,6 +301,8 @@ def montar_fatia(rotulo: str, v: pd.DataFrame, e: pd.DataFrame, u: pd.DataFrame,
     pior = max(com_p90, key=lambda h: h["esp_p90"]) if com_p90 else None
     cheia = max(horas, key=lambda h: h["n"]) if horas else None
     kp = {"n": int(len(v)), "dias": n_dias, "por_dia": round(len(v) / n_dias, 1) if n_dias else None,
+          # o periodo do topo vai ate hoje (data em que a pagina foi feita); aqui fica o que os dados cobrem de verdade
+          "primeiro_dia": v["dia"].min().strftime("%Y-%m-%d") if n_dias else None, "ultimo_dia": v["dia"].max().strftime("%Y-%m-%d") if n_dias else None,
           "tat": resumo(tat), "espera": resumo(esp, meta), "fila": resumo(fila_s, meta),
           "horas_espera": round(float(esp.dropna().sum()) / 60, 1), "outliers": int(teve_outlier.sum()), "outliers_pct": pct_de(teve_outlier.sum(), len(v)),
           "pior_hora": pior["h"] if pior else None, "pior_hora_p90": pior["esp_p90"] if pior else None, "pior_hora_med": pior["esp_med"] if pior else None,

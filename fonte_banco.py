@@ -111,14 +111,18 @@ def cobertura_mes(info: dict, ym: str, exec_: dict[str, datetime], hoje: date) -
 
 
 # ---------------------------------------------------------------- linhas no formato do Klingo
-def brutas(relatorio_id: str, tit: dict[str, str], de: str, ate: str) -> list[dict]:
-    """Linhas {titulo: valor} dos periodos de..ate, como `klingo_relatorios.baixar_faixa` as devolvia (numeros como texto)."""
+def brutas(relatorio_id: str, tit: dict[str, str], de: str, ate: str, ignoradas: set[str] | None = None) -> list[dict]:
+    """Linhas {titulo: valor} dos periodos de..ate, como `klingo_relatorios.baixar_faixa` as devolvia (numeros como texto).
+
+    Coluna sem titulo no dicionario fica de fora (e entra em `ignoradas`, para virar aviso): o Klingo passou a mandar colunas extras
+    sem titulo em alguns relatorios (#13297, #13295) e, antes, isso travava o mes inteiro. As colunas que o painel usa sao conferidas
+    antes, pelo titulo (`klingo_relatorios.colunas_exigidas`): faltando alguma, o relatorio continua recusado."""
     saida = []
     for linha, rep in linhas_do_periodo(relatorio_id, de, ate):
         sem_titulo = [k for k in linha if k not in tit]
-        if sem_titulo:
-            raise DadosIncompletos(f"coluna(s) {', '.join(sem_titulo)} sem título no dicionário do banco")
-        bruta = {tit[k]: (str(v) if type(v) in (int, float) else v) for k, v in linha.items()}
+        if sem_titulo and ignoradas is not None:
+            ignoradas.update(sem_titulo)
+        bruta = {tit[k]: (str(v) if type(v) in (int, float) else v) for k, v in linha.items() if k in tit}
         saida.extend(dict(bruta) for _ in range(max(rep, 1)))
     return saida
 

@@ -130,7 +130,8 @@ def leituras(kp: dict, f: dict, prev: dict | None, p: dict) -> list[dict]:
     meta, minimo = p["meta_nps"], p["minimo_grupo"]
     if kp["n"] and kp["nps"] is not None:
         nivel, faixa = faixa_do_nps(kp["nps"], meta)
-        out.append({"nivel": nivel, "texto": f"NPS de <b>{kp['nps']:.0f}</b> (margem de erro de ±{kp['margem']:.0f}), {faixa}: <b>{kp['pct_prom']:.0f}%</b> promotores, "
+        margem = f"margem de erro de ±{kp['margem']:.0f}" if kp["margem"] is not None else f"sem margem de erro: menos de {mn.MINIMO_MARGEM} respostas"
+        out.append({"nivel": nivel, "texto": f"NPS de <b>{kp['nps']:.0f}</b> ({margem}), {faixa}: <b>{kp['pct_prom']:.0f}%</b> promotores, "
                                              f"{kp['pct_neut']:.0f}% neutros e <b>{kp['pct_det']:.0f}%</b> detratores em {kp['n']} respostas."})
     if prev and prev.get("kpis") and prev["kpis"].get("nps") is not None and kp["nps"] is not None:
         dif = kp["nps"] - prev["kpis"]["nps"]
@@ -138,7 +139,9 @@ def leituras(kp: dict, f: dict, prev: dict | None, p: dict) -> list[dict]:
         if abs(dif) >= 0.5:
             out.append({"nivel": "info" if real is not True else ("ok" if dif > 0 else "atencao"),
                         "texto": f"O NPS {'subiu' if dif > 0 else 'caiu'} <b>{abs(dif):.0f} pontos</b> contra o período anterior (de {prev['kpis']['nps']:.0f} para {kp['nps']:.0f}). "
-                                 + ("A diferença é maior que a margem de erro: provavelmente é uma mudança real." if real else "Mas está <b>dentro da margem de erro</b>: com tão poucas respostas, pode ser só acaso.")})
+                                 + ("A diferença é maior que a margem de erro: provavelmente é uma mudança real." if real
+                                    else "Mas está <b>dentro da margem de erro</b>: com tão poucas respostas, pode ser só acaso." if real is False
+                                    else f"Com menos de {mn.MINIMO_MARGEM} respostas em um dos períodos, <b>não dá para dizer</b> se a mudança é real ou acaso.")})
     top = next((t for t in f["temas"] if t["det"] and t["id"] != "elogio"), None)
     if top and kp["det"]:
         out.append({"nivel": "atencao" if top["pontos"] and top["pontos"] >= 3 else "info",
@@ -156,7 +159,8 @@ def leituras(kp: dict, f: dict, prev: dict | None, p: dict) -> list[dict]:
             real = mn.diferenca_confiavel(melhor, pior)
             out.append({"nivel": "atencao" if real else "info", "texto": f"<b>{pior['nome']}</b> tem NPS {pior['nps']:.0f} contra {melhor['nps']:.0f} de <b>{melhor['nome']}</b> "
                         f"({melhor['nps'] - pior['nps']:.0f} pontos de diferença"
-                        + ("; é maior que a margem de erro" if real else "; ainda dentro da margem de erro, com as respostas de agora") + ")."})
+                        + ("; é maior que a margem de erro" if real else "; ainda dentro da margem de erro, com as respostas de agora" if real is False
+                           else f"; com menos de {mn.MINIMO_MARGEM} respostas não dá para dizer se é diferença real") + ")."})
     horas = [h for h in f["horas"] if not h["poucos"] and h["pct_det"] is not None]
     if horas and kp["pct_det"]:
         pior_h = max(horas, key=lambda h: h["pct_det"])
@@ -262,7 +266,7 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
                "meses": meses, "tem_dados": bool(com_dados), "serie": serie_mensal(meses, G), "google": google_global(G, p),
                "params": {"meta_nps": p["meta_nps"], "minimo_grupo": p["minimo_grupo"], "minimo_google_equivalencia": p["minimo_google_equivalencia"],
                           "unidades_no_google": p.get("unidades_no_google"), "temas": {tid: t.rotulo for tid, t in temas.items()}},
-               "dias_semana": DIAS_SEMANA}
+               "dias_semana": DIAS_SEMANA, "minimo_margem": mn.MINIMO_MARGEM}
     pagina = pc.montar_html(MODELO, payload)
     if devolver_html:
         return pagina

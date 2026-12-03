@@ -80,7 +80,7 @@ __CSS__
       <ul>
         <li><b>Fonte do NPS:</b> o relatório <b>NPS - Notas por Marcação (#13697)</b> do Klingo: uma linha por marcação que respondeu, com nota de 0 a 10, comentário, profissional, procedimento e unidade (sem o nome do paciente). O mês é o da <b>resposta</b> (é assim que o Klingo filtra o relatório); a hora e o dia da semana analisados são os do <b>agendamento</b>. O Klingo só começou em setembro/2026 e o que vem de antes não entra.</li>
         <li><b>Como se calcula o NPS:</b> % de <b>promotores</b> (notas 9 e 10) menos % de <b>detratores</b> (0 a 6). Os <b>neutros</b> (7 e 8) não entram na conta, mas contam no total. Vai de −100 a +100. Acima de 50 é considerado muito bom e acima de 75, excelente; a meta desta clínica é <span data-par="meta_nps"></span> (ajustável em <b>Nps\parametros.json</b>).</li>
-        <li><b>Margem de erro (±):</b> o NPS é calculado sobre quem respondeu, não sobre todos os pacientes. Com poucas respostas ele balança por acaso: 30 respostas podem dar um NPS de 60 que, na verdade, é 40 ou 80. O painel diz “dentro da margem de erro” quando uma diferença pode ser só acaso (confiança de 95%). Grupos com menos de <span data-par="minimo_grupo"></span> respostas aparecem em cinza e ficam fora dos rankings.</li>
+        <li><b>Margem de erro (±):</b> o NPS é calculado sobre quem respondeu, não sobre todos os pacientes. Com poucas respostas ele balança por acaso: 30 respostas podem dar um NPS de 60 que, na verdade, é 40 ou 80. O painel diz “dentro da margem de erro” quando uma diferença pode ser só acaso (confiança de 95%). Com menos de <span data-par-raiz="minimo_margem"></span> respostas a margem não é calculada e o painel não afirma mudança nenhuma. Grupos com menos de <span data-par="minimo_grupo"></span> respostas aparecem em cinza e ficam fora dos rankings.</li>
         <li><b>Contribuição ao NPS:</b> (promotores − detratores) do grupo ÷ todas as respostas × 100. A soma de todos os grupos é exatamente o NPS geral, então mostra quem sustenta e quem puxa o NPS para baixo.</li>
         <li><b>Temas dos comentários:</b> o painel procura palavras (lista em <b>Nps\parametros.json</b>) nos comentários e conta em quantos aparece cada assunto. “Pontos de NPS” = quanto o NPS subiria se os detratores que falam do assunto tivessem dado 9 ou 10. É uma leitura de palavras, não de sentido: confira a lista de comentários. Só entram respostas com comentário.</li>
         <li><b>Google Maps:</b> a nota e as avaliações vêm da API oficial do Google (Places). Ela entrega a nota média, o total de avaliações e até <b>5 avaliações</b> por consulta (as que o Google julga mais relevantes). O painel guarda o resumo de cada dia e as avaliações que viu, então o <b>histórico só existe a partir do dia em que a coleta foi ligada</b>, e a lista de avaliações é uma amostra, não todas. Para ligar: variável <b>GOOGLE_PLACES_API_KEY</b> na Vercel.</li>
@@ -111,6 +111,7 @@ const curto = (t, n = 60) => t.length > n ? t.slice(0, n - 1) + '…' : t;
 let TEMA_SEL = '';
 
 document.querySelectorAll('[data-par]').forEach(el => { el.textContent = P[el.dataset.par]; });
+document.querySelectorAll('[data-par-raiz]').forEach(el => { el.textContent = D[el.dataset.parRaiz]; });
 $('sub').textContent = `O que os pacientes dizem à clínica (NPS do Klingo) e o que dizem ao mundo (nota do Google Maps) · dados de ${D.dados_em}`;
 
 // a diferenca entre dois NPS e maior que o acaso? (margens ja sao de 95%: o erro da diferenca e a raiz da soma dos quadrados)
@@ -129,7 +130,7 @@ function kpisHtml(m, prev) {
     : kpi('Nota no Google Maps', '—', { sub: !GG.disponivel ? 'Disponível só no site' : !GG.configurado ? 'Ainda não ligado: veja “NPS × Google”' : 'Ainda sem coleta: clique em Atualizar agora' });
   return `<div class="kpis">
     ${kpi(`NPS em ${esc(m.rotulo)}`, nps0(k.nps), { destaque: 1, classe: classeNps(k.nps), comp: cmpNps,
-      sub: `margem de erro <b>${mg(k.margem)}</b> · ${faixa(k.nps)}${cam ? (cam.ja ? '' : ` · faltam <b>${num(cam.faltam_pontos, 0)}</b> para a meta de ${P.meta_nps}`) : ''}` })}
+      sub: `${k.margem != null ? `margem de erro <b>${mg(k.margem)}</b>` : k.n ? `poucas respostas: sem margem de erro (menos de ${D.minimo_margem})` : ''} · ${faixa(k.nps)}${cam ? (cam.ja ? '' : ` · faltam <b>${num(cam.faltam_pontos, 0)}</b> para a meta de ${P.meta_nps}`) : ''}` })}
     ${kpi('Respostas', num(k.n), { comp: pk && pk.por_dia ? comp(varPct(k.por_dia, pk.por_dia), 'por dia contra ' + antes) : '', sub: `<b>${num(k.por_dia, 1)}</b> por dia em ${num(k.dias)} dias · <b>${pct(k.pct_comentarios, 0)}</b> comentaram` })}
     ${kpi('Detratores (nota 0 a 6)', pct(k.pct_det, 0), { comp: pk ? comp(k.pct_det - pk.pct_det, 'contra ' + antes, { inverso: true, unidade: 'pp' }) : '', sub: `<b>${num(k.det)}</b> pessoas · promotores <b>${pct(k.pct_prom, 0)}</b>` })}
     ${kpi('Nota média (0 a 10)', num(k.media, 1), { comp: pk ? comp(k.media - pk.media, 'contra ' + antes, { fmt: v => num(v, 1) }) : '', sub: `equivale a <b>${num(k.media / 2, 1)}</b> estrelas na escala do Google` })}

@@ -538,6 +538,19 @@ def rota_pendencias(h) -> None:
     tratar(h, fazer)
 
 
+def ordem_do_cron(paineis: list[str]) -> list[str]:
+    """Painel nunca atualizado primeiro, depois o mais antigo: assim os do fim da lista nao ficam sempre "adiados" quando o tempo
+    da funcao acaba. Se o banco nao responder, fica a ordem do modulos.json."""
+    try:
+        quando = {p: arm.ultima_atualizacao(p) for p in paineis}
+    except Exception:   # noqa: BLE001 - a ordem e so uma melhoria; o cron segue de qualquer jeito
+        return paineis
+    def chave(p):
+        q = quando.get(p)
+        return (q is not None, q.timestamp() if q else 0.0)
+    return sorted(paineis, key=chave)   # sorted e estavel: empate mantem a ordem do modulos.json
+
+
 def rota_preaquecer(h) -> None:
     """Chamada pelo Vercel Cron todo dia cedo (vercel.json): refaz a pagina de cada painel para o primeiro acesso do dia nao esperar a conta."""
     def fazer():
@@ -545,7 +558,7 @@ def rota_preaquecer(h) -> None:
         if not segredo or h.headers.get("Authorization") != f"Bearer {segredo}":
             raise Negado(403, "Não autorizado.")
         resultado, inicio = {}, time.time()
-        for painel in modulos():
+        for painel in ordem_do_cron(list(modulos())):
             if time.time() - inicio > PRAZO_TOTAL_S - 60:
                 resultado[painel] = "adiado"
                 continue

@@ -72,9 +72,17 @@ def faixas_vencidas(d: pd.DataFrame, hoje: date) -> list[dict]:
 
 
 def faturas_em_aberto() -> pd.DataFrame | None:
-    """Faturas de convenio ainda nao baixadas, com vencimento (vem do painel de Faturamento, se ele ja foi baixado)."""
+    """Faturas de convenio ainda nao baixadas, com vencimento (vem do painel de Faturamento, se ele ja foi baixado).
+
+    So as que da para somar com certeza (gerar_faturamento.aberto_confiavel): o relatorio traz o valor bruto e inclui faturas ja recebidas
+    e nao baixadas, entao, sem a coluna "A Receber", as vencidas ficam de fora do "a receber" e so entram as que ainda vao vencer."""
     try:
         ab = k.carregar(PASTA.parent / "Faturamento")["Faturas em Aberto"]
+        pasta_fat = str(PASTA.parent / "Faturamento")
+        if pasta_fat not in sys.path:
+            sys.path.insert(0, pasta_fat)
+        import gerar_faturamento as gfat  # noqa: E402
+        ab, _ = gfat.aberto_confiavel(ab, date.today())
         return ab[ab["Vencimento"].notna()]
     except Exception:
         return None

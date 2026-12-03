@@ -111,7 +111,8 @@ for mes, m in PF["meses"].items():
     chk(A, f"{mes} receita acumulada no ultimo dia = receita", ult, rec)
     c = ctrl[ctrl["Mês (filtro)"] == mes]
     chk(A, f"{mes} produzido por convenio = soma do #13329", sum(x["produzido"] or 0 for x in m["convenios"]), float(c["Produzido"].fillna(0).sum()))
-    chk(A, f"{mes} guias = soma do #13329", sum(x["guias"] or 0 for x in m["convenios"]), float(c["Qtd. Guias"].fillna(0).sum()), 0)
+    if "Qtd. Guias" in c.columns:   # desde nov/2026 o #13329 nao traz mais a quantidade de guias
+        chk(A, f"{mes} guias = soma do #13329", sum(x["guias"] or 0 for x in m["convenios"]), float(c["Qtd. Guias"].fillna(0).sum()), 0)
     conv26 = rec - part
     chk(A, f"{mes} conferencia: convenios do #26", m["conferencia"]["relatorio26"], conv26)
     chk(A, f"{mes} conferencia: produzido do #13329", m["conferencia"]["relatorio13329"], float(c["Produzido"].fillna(0).sum()))

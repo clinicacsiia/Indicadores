@@ -15,6 +15,7 @@ import {
   type StatusRelatorio,
 } from "@/lib/inicio";
 import { IconAlerta, IconCalendario } from "@/app/components/icons";
+import { AtualizarPaineisForm } from "./atualizar-paineis-form";
 import { AtualizarTudoForm } from "./atualizar-tudo-form";
 import { AtualizarSozinho } from "./atualizar-sozinho";
 import { FavoritosPaineis } from "./favoritos-paineis";
@@ -65,6 +66,8 @@ export default async function Home() {
       <AtualizarSozinho rapido={renovando.length > 0} />
 
       <AtualizarTudoForm />
+
+      {ehAdmin && <AtualizarPaineisForm paineis={paineisDisponiveis.map((p) => ({ id: p.id, nome: p.nome }))} />}
 
       {renovando.length > 0 && (
         <div className="painel-aviso" data-tipo="info" role="status" aria-live="polite">

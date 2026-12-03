@@ -334,6 +334,11 @@ def atualizar_do_banco(pasta: Path, forcar: bool = False, historico: bool = Fals
     resumo: dict[str, dict] = {}
     avisos, aguardando = [], 0
 
+    def avisar_ignoradas(aba: str, ignoradas: set[str]) -> None:
+        if ignoradas:
+            avisos.append(f"{aba}: coluna(s) {', '.join(sorted(ignoradas, key=lambda c: (len(c), c)))} sem título no banco ficaram de fora "
+                          "(o painel não usa); as que ele usa estão todas lá.")
+
     def gravou(aba: str, ym: str, n: int) -> None:
         r = resumo.setdefault(aba, {"aba": aba, "linhas": 0, "meses": []})
         r["linhas"] += n
@@ -342,6 +347,7 @@ def atualizar_do_banco(pasta: Path, forcar: bool = False, historico: bool = Fals
 
     for rel in defn["relatorios"]:
         aba = rel["aba"]
+        ignoradas: set[str] = set()
         try:
             info = fb.relatorio(rel["id"])
             fb.conferir_pronto(info, rel["id"])
@@ -363,12 +369,13 @@ def atualizar_do_banco(pasta: Path, forcar: bool = False, historico: bool = Fals
             if antes and quando <= antes:
                 continue
             try:
-                brutas = fb.brutas(info["id"], tit, ultimo, ultimo)
+                brutas = fb.brutas(info["id"], tit, ultimo, ultimo, ignoradas)
             except fb.DadosIncompletos as e:
                 avisos.append(f"{aba}: {e}; mantive o que já estava guardado.")
                 continue
             arm.gravar_mes(painel, aba, hoje_ym, converter(rel, brutas, hoje_ym, fb.hora_local(quando)), exclusivo=True)
             gravou(aba, hoje_ym, len(brutas))
+            avisar_ignoradas(aba, ignoradas)
             continue
 
         primeiro = rel.get("primeiro_mes", defn["primeiro_mes"])
@@ -383,12 +390,13 @@ def atualizar_do_banco(pasta: Path, forcar: bool = False, historico: bool = Fals
                 continue   # o painel ja tem dado igual ou mais novo
             de, ate = (f"{ym}-01", f"{ym}-01") if info.get("granularidade") == "mes" else (f"{ym}-01", fb.ultimo_dia(ym))
             try:
-                brutas = fb.brutas(info["id"], tit, de, ate)
+                brutas = fb.brutas(info["id"], tit, de, ate, ignoradas)
             except fb.DadosIncompletos as e:
                 avisos.append(f"{aba} {ym}: {e}; mantive o que já estava guardado.")
                 continue
             arm.gravar_mes(painel, aba, ym, converter(rel, brutas, ym, fb.hora_local(quando)))
             gravou(aba, ym, len(brutas))
+        avisar_ignoradas(aba, ignoradas)
 
     if aguardando:
         avisos.append(f"{aguardando} mês(es) ainda não foram coletados pelo banco (a coleta roda sozinha a cada 5 minutos); ficam como estavam.")
