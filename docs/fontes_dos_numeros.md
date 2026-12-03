@@ -47,6 +47,8 @@ A lista completa de colunas de cada relatório está em `*/relatorios.json`; o q
 - A coleta recusa a resposta do Klingo quando o número de linhas recebido difere do anunciado (`result.rows`), e o período fica para a próxima rodada
   (no código desde 03/12/2026; vale depois de publicar a função: `supabase functions deploy sync-relatorios-dw`).
 - A coleta pede um mês (ou um dia) por vez; um período nunca atravessa a virada do ano.
+- Relatórios diários (#13404, #13339, #13397): os últimos 7 dias são coletados de novo uma vez por dia, para as correções feitas no
+  Klingo chegarem também a eles (o #13402, mensal, já era refeito a cada 5 h). Painéis: o cron diário atualiza todos no mesmo ciclo.
 - Coluna exigida que some do relatório: a cópia é recusada e vira aviso.
 - Coluna sem título: a cópia é recusada (as chaves podem ter mudado de lugar), a menos que o relatório esteja marcado como
   conferido (`colunas_sem_titulo_conferidas` no `relatorios.json`; hoje só o #13297).
