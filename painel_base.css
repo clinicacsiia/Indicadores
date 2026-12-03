@@ -348,3 +348,130 @@
     .toolbar { display: none !important; }
     .tier > section, .kpi, details.ajuda, .toolbar { box-shadow: none; }
   }
+
+  /* ============ Painel de uma tela so (sem rolagem): cartoes-resumo; clicar abre o detalhamento ============ */
+
+  
+  html.tela-unica, html.tela-unica body { height: 100%; overflow: hidden; }
+  .painel-unico .wrap { display: flex; flex-direction: column; height: 100%; max-width: none; padding: 12px 16px 14px; }
+  .painel-unico .page-head { margin: 0 0 8px; flex: none; flex-wrap: nowrap; align-items: center; gap: 12px 20px; }
+  .painel-unico .eyebrow { display: none; }
+  .painel-unico .page-title { font-size: 22px; }
+  .painel-unico .page-lede { display: none; }
+  .painel-unico .page-head .acoes { flex-wrap: nowrap; margin-left: auto; }
+  .painel-unico .toolbar { flex: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; align-items: flex-end; gap: 8px; }
+  .painel-unico .range-form { margin: 0; gap: 8px; flex-wrap: nowrap; }
+  .painel-unico .range-form .field { width: 138px; }
+  .painel-unico .range-form .field-label { display: none; }
+  .painel-unico select, .painel-unico input[type=date], .painel-unico .btn { min-height: 34px; }
+  .painel-unico #periodo-ativo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .painel-unico .periodo-aviso, .painel-unico .aviso { flex: none; margin: 0 0 8px; padding: 6px 12px; font-size: 13px; }
+  .painel-unico .aviso[hidden], .painel-unico .periodo-aviso[hidden] { display: none; }
+  .painel-unico details.ajuda { display: none; }
+  .painel-unico main#conteudo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .painel-unico .tier { margin: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .painel-unico .tier > .tier-h { display: none; }
+  .dash { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .dash-kpis .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .dash-kpis .kpi { padding: 9px 12px 8px; border-radius: var(--radius); min-width: 0; }
+  .dash-kpis .kpi.destaque { grid-column: auto; }
+  .dash-kpis .kpi-rot { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dash-kpis .kpi-num, .dash-kpis .kpi.destaque .kpi-num { font-size: 22px; margin-top: 1px; white-space: nowrap; }
+  .dash-kpis .kpi-comp { font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dash-kpis .kpi-sub { display: none; }
+  .dash-kpis .kpi.destaque .kpi-sub { display: block; font-size: 11.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dash-kpis .delta { white-space: nowrap; }
+  .dash-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dash-grid > .c-conv { min-width: 0; }
+  .dcard { margin: 0; padding: 10px 12px; border: 1px solid var(--grid); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .dcard[data-d] { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .dcard[data-d]:hover, .dcard[data-d]:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow-sm); outline: none; }
+  .dcard h2 { flex: none; font-size: 14px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .dcard h2 small { font-family: var(--font-body); font-weight: 400; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .dcard[data-d] h2::after { content: "Detalhar ›"; margin-left: auto; font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--accent); opacity: 0; transition: opacity .15s; }
+  .dcard[data-d]:hover h2::after, .dcard[data-d]:focus-visible h2::after { opacity: 1; }
+  .dcorpo { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .dcard .nota { font-size: 11.5px; margin: 6px 0 0; line-height: 1.35; }
+  .dcard .vazio { margin: 6px 0 0; font-size: 13px; }
+  .dcard .sub-tit { margin: 6px 0 0; font-family: var(--font-body); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .dcard .barras { gap: 4px; margin-top: 6px; }
+  .dcard .sub-tit + .barras { margin-top: 3px; }
+  .dcard .barra { font-size: 12.5px; gap: 8px; }
+  .dcard .barra-area { height: 18px; }
+  .dcard .barra-fill { height: 12px; }
+  .dcard .pag { display: none; }
+  .dcard .donut { margin-top: 2px; gap: 6px 14px; flex-wrap: nowrap; }
+  .dcard .donut svg { width: 92px; height: 92px; }
+  .dcard .donut-leg { min-width: 0; gap: 3px; font-size: 12px; }
+  .dcard .donut-leg .v small { display: none; }
+  .dcard .grafico { margin-top: 0; max-height: 100%; }
+  .dcard table { font-size: 12px; }
+  .dcard th, .dcard td { padding: 4px 5px; font-size: 12px; }
+  .dcard td:first-child { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+  .dcard .tab-wrap table { table-layout: auto; }
+  .dcard thead th { font-size: 10px; }
+  .dcard .tab-wrap { margin-top: 4px; overflow: hidden; }
+  .dcard .alertas { margin: 4px 0 0; gap: 8px; }
+  .dcard .alerta { padding: 0 0 0 10px; }
+  .dcard .alerta .tit { font-size: 13px; }
+  .dcard .alerta p { font-size: 12px; margin: 1px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .dcard .chip { min-width: 0; font-size: 0; gap: 0; }
+  .dcard .chip svg { width: 16px; height: 16px; }
+  .modal-painel { width: min(1040px, 94vw); }
+  .modal-corpo details.acord > summary { padding: 10px 4px; }
+  .modal-corpo .sub-tit { margin: 14px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-family: var(--font-body); }
+  .modal-corpo .sub-tit:first-child { margin-top: 0; }
+  /* telas baixas (notebook): menos texto de apoio, para ainda caber sem rolar */
+  @media (max-height: 760px) {
+    .dcard .nota { display: none; }
+    .dcard .donut svg { width: 76px; height: 76px; }
+    .dcard .alerta:nth-child(n+3) { display: none; }
+    .dcard .barras { gap: 3px; margin-top: 3px; }
+    .dcard .sub-tit { margin-top: 3px; }
+    .minis { gap: 4px 10px; }
+    .mini-num { font-size: 15px; }
+  }
+  /* telas pequenas: sem o encaixe numa tela so, os cartoes empilham e a pagina rola */
+  @media (max-width: 1000px), (max-height: 560px) {
+    html.tela-unica, html.tela-unica body { height: auto; overflow: auto; }
+    .painel-unico .wrap { height: auto; }
+    .painel-unico .page-head, .painel-unico .toolbar, .painel-unico .range-form { flex-wrap: wrap; }
+    .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+    .dcard { overflow: visible; }
+  }
+  @media (max-width: 640px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media print { html.tela-unica, html.tela-unica body { height: auto; overflow: visible; } .dcard { break-inside: avoid; box-shadow: none; } }
+  
+
+/* ---- cartoes gerados a partir das secoes do painel (telaUnica em painel_base.js) ---- */
+.dcorpo.corta { -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.dcard .barras > .barra:nth-child(n+6) { display: none; }
+.dcard tbody tr:nth-child(n+6) { display: none; }
+.dcard .kpis { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.dcard .kpi { padding: 6px 8px; box-shadow: none; }
+.dcard .kpi-num, .dcard .kpi.destaque .kpi-num { font-size: 17px; }
+.dcard .kpi-rot { font-size: 11px; }
+.dcard .kpi-sub, .dcard .kpi-comp { font-size: 11px; }
+.dcard details.acord, .dcard .ajuda { display: none; }
+.dcard h3 { font-size: 12.5px; }
+.dcard p { font-size: 12.5px; }
+.dcard > .dcorpo > section, .dcard > .dcorpo > div { margin-top: 0; }
+.dcard .grid2 { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dcard .grafico, .dcard svg.grafico { height: auto; max-height: 100%; }
+.dcard.c-mais .dcorpo { overflow: auto; }
+.mais-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mais-item { width: 100%; display: flex; align-items: baseline; gap: 8px; text-align: left; font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 5px 6px; cursor: pointer; }
+.mais-item:hover, .mais-item:focus-visible { background: var(--surface-2); outline: none; }
+.mais-item::before { content: "›"; color: var(--accent); font-weight: 700; }
+.mais-item small { margin-left: auto; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.modal-corpo .nota { margin-top: 0; }
+
+.dcard.gen .nota, .dcard.gen .al-acoes, .dcard.gen .al-guia, .dcard.gen .al-nota, .dcard.gen details.resolvidas, .dcard.gen .al-dica, .dcard.gen .graf-tit small { display: none; }
+.dcard.gen .grid2 { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.dcard.gen .alerta { font-size: 13px; }
+.dcard.gen .alerta .tit { font-size: 13px; }
+.dcard.gen .alerta p { font-size: 12px; }
+.dcard.gen .alertas > li:nth-child(n+4) { display: none; }
+.dcard.gen .graf-tit { font-size: 12px; margin: 6px 0 0; }
+.dcard.gen h3 { margin-top: 6px; }
+.dcard.gen .barra { grid-template-columns: minmax(70px, 34%) 1fr; }
