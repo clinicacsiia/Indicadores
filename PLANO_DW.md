@@ -73,7 +73,7 @@ layout dos relatórios; coleta recente de cada relatório; carga do DW; **cópia
 
 ## 6. Decisões pendentes (da clínica)
 
-1. **Fonte oficial do Recebido** → `update dw.config set valor = 'a'|'b'|'c_liquido'|'c_bruto' where chave = 'fonte_recebido'` (e `refresh` na próxima carga). Sugestão técnica: `c_liquido`, porque é o crédito identificado em fatura, amarrado ao ID da fatura; mas precisa casar com o extrato do banco (#13376).
+1. ~~**Fonte oficial do Recebido**~~ **DECIDIDO em 04/12/2026: `c_liquido`** (créditos de fatura #13295, líquido; já gravado em `dw.config`). Mês/convênio sem crédito identificado = R$ 0. Atenção: ele é bem menor que o "Recebido" do #13329 (out: R$ 6 mil contra R$ 52 mil; set: R$ 298 mil contra R$ 546 mil). Glosa e A Receber seguem ocultos (dependem da fonte `a`). Como era: `update dw.config set valor = 'a'|'b'|'c_liquido'|'c_bruto' where chave = 'fonte_recebido'` (e `refresh` na próxima carga). Sugestão técnica: `c_liquido`, porque é o crédito identificado em fatura, amarrado ao ID da fatura; mas precisa casar com o extrato do banco (#13376).
 2. Confirmar com o Klingo/Yotech que o dicionário de colunas do #13295 está deslocado (ou pedir o relatório corrigido).
 3. Se o relatório #26 puder ganhar `Guia - Id`/`Atendimento - Id`, o produzido passa a ser rastreável por guia (hoje só por convênio e mês).
 

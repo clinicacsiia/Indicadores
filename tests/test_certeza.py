@@ -29,9 +29,11 @@ def mes(receita=1000.0, recebido=300.0, **extra):
     return base
 
 
-def cert_ok(produzido=1000.0, recebido=300.0):
+def cert_ok(produzido=1000.0, recebido=300.0, por_convenio=None):
     return {"2026-09": {"produzido": produzido, "faturado": 400.0, "recebido": recebido, "glosa_acatada": None, "a_receber": None,
-                        "recebido_motivo": "Fonte oficial do recebido ainda não definida pela clínica"}}
+                        "recebido_por_convenio": {"AMIL": 100.0} if por_convenio is None else por_convenio,
+                        "recebido_motivo": "Fonte oficial do recebido ainda não definida pela clínica",
+                        "a_receber_motivo": "Depende da fonte oficial do recebido e do Controle por Convênio atualizado"}}
 
 
 class AplicarTest(unittest.TestCase):
@@ -78,18 +80,40 @@ class AplicarTest(unittest.TestCase):
         self.assertEqual([a["titulo"] for a in m["alertas"]], ["Mix de pagadores"])   # glosa/recebido nao aparecem
         self.assertIn("2026-09", r["sem_recebido"])
 
-    def test_recebido_do_banco_diferente_do_painel_tambem_some(self):
+    def test_recebido_vem_do_banco_e_nao_do_calculo_do_painel(self):
         meses = {"2026-09": mes(recebido=300.0)}
-        certeza.aplicar(meses, cert_ok(recebido=250.0))
-        self.assertIn("outra fonte", meses["2026-09"]["sem_recebido"])
+        certeza.aplicar(meses, cert_ok(recebido=250.0, por_convenio={"AMIL": 40.0}))
+        m = meses["2026-09"]
+        self.assertNotIn("sem_recebido", m)
+        self.assertEqual(m["kpi"]["recebido_conv"], 250.0)
+        self.assertEqual(m["kpi"]["ref_rec"], 250.0)
+        self.assertEqual(m["convenios"][0]["recebido"], 40.0)
+        self.assertEqual(m["funil_ref"]["recebido"], 250.0)    # o funil tambem usa o banco (mes de referencia = o proprio mes)
+        self.assertEqual(m["funil_ref"]["por_convenio"][0]["recebido"], 40.0)
+        self.assertIn("Créditos identificados", m["recebido_fonte"])
 
-    def test_tudo_certo_e_painel_igual_ao_banco_mostra_tudo(self):
+    def test_convenio_sem_credito_no_mes_e_zero_nao_o_valor_do_controle(self):
+        meses = {"2026-09": mes()}
+        certeza.aplicar(meses, cert_ok(recebido=0.0, por_convenio={}))
+        self.assertEqual(meses["2026-09"]["convenios"][0]["recebido"], 0.0)
+
+    def test_glosa_e_a_receber_ficam_escondidos_sem_a_fonte_do_controle(self):
         meses = {"2026-09": mes()}
         certeza.aplicar(meses, cert_ok())
         m = meses["2026-09"]
-        self.assertNotIn("bloqueado", m)
-        self.assertNotIn("sem_recebido", m)
-        self.assertEqual(m["convenios"][0]["recebido"], 100.0)
+        self.assertIn("sem_glosa", m)
+        self.assertIsNone(m["convenios"][0]["glosa"])
+        self.assertIsNone(m["convenios"][0]["saldo"])
+        self.assertIsNone(m["kpi"]["glosa"])
+
+    def test_mes_aberto_com_referencia_sem_certeza_nao_mostra_o_funil_nem_o_recebido_dela(self):
+        meses = {"2026-12": mes(rotulo="Dezembro/2026", kpi={"receita": 1000.0, "recebido_conv": 0.0, "glosa": 0.0, "ref_rec": 5.0, "ref_ym": "2026-11"})}
+        cert = {"2026-12": {"produzido": 1000.0, "recebido": 0.0, "recebido_por_convenio": {}, "a_receber": None},
+                "2026-11": {"produzido": None, "recebido": 0.0, "recebido_por_convenio": {}, "a_receber": None}}
+        certeza.aplicar(meses, cert)
+        m = meses["2026-12"]
+        self.assertIsNone(m["kpi"]["ref_rec"])
+        self.assertFalse(m["funil_ref"]["tem"])
 
     def test_periodo_com_um_mes_sem_certeza_bloqueia_o_periodo_inteiro(self):
         meses = {"2026-09..2026-10": mes(meses_do_periodo=["2026-09", "2026-10"], periodo=True)}

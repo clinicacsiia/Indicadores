@@ -99,7 +99,7 @@ function kpisHtml(m, prev) {   // prev: mes (ou periodo) anterior, so para razoe
     ${kpi('Faturas em aberto (hoje)', brlc(ab.total), { titulo: brl(ab.total), comp: ab.vencido_valor ? `<span class="delta desce">${brlc(ab.vencido_valor)} vencido</span> (${pct(vencPct, 0)} do total)` : '<span class="delta sobe">Nada vencido</span>', sub: `${num(ab.qtd)} fatura(s)${ab.vencido_qtd ? ` · ${num(ab.vencido_qtd)} vencida(s)` : ''}` })}
     ${ae ? kpi('Faturas a enviar (hoje)', brlc(ae.valor), { titulo: brl(ae.valor), comp: ae.acima_atencao.qtd ? `<span class="delta desce">${num(ae.acima_atencao.qtd)} esperando há mais de ${ae.limite_atencao} dias</span>` : `<span class="delta sobe">Nenhuma esperando há mais de ${ae.limite_atencao} dias</span>`, sub: `${num(ae.qtd)} fatura(s) emitidas e não enviadas` }) : ''}
     ${fr.tem && fr.produzido ? kpi('Produzido ainda sem fatura', brlc(fr.falta), { titulo: brl(fr.falta), comp: `<b>${pct(fr.pct_falta, 0)}</b> dos ${brlc(fr.produzido)} produzidos`, sub: `convênios em ${esc(fr.rotulo)}` }) : ''}
-    ${m.sem_recebido ? kpi('Recebido dos convênios', 'Em verificação', { comp: esc(m.sem_recebido) }) : kpi('Recebido dos convênios', pct(rec), { comp: `de ${brlc(k.ref_prod)} produzidos em ${esc(k.ref_rotulo)}` })}
+    ${m.sem_recebido || k.ref_rec == null ? kpi('Recebido dos convênios', 'Em verificação', { comp: esc(m.sem_recebido || 'O mês de referência ainda não tem produzido garantido.') }) : kpi('Recebido dos convênios', pct(rec), { comp: `de ${brlc(k.ref_prod)} produzidos em ${esc(k.ref_rotulo)}`, sub: esc(m.recebido_fonte || '') })}
     ${kpi('Particular na produção', pct(k.particular_pct, 0), { comp: comp(dPart, 'contra ' + antes, { unidade: 'pp' }), sub: `${brlc(k.particular)} · convênios ${pct(k.particular_pct == null ? null : 100 - k.particular_pct, 0)}` })}
     ${kpi('Procedimentos realizados', num(k.procedimentos), { comp: comp(dTicket, 'no ticket médio contra ' + antes), sub: `Ticket médio <b>${k.ticket == null ? '—' : brl(k.ticket)}</b> · ${num(k.pacientes)} pacientes` })}
   </div>`;
@@ -275,8 +275,8 @@ function detalhes(m) {
     const t = f => soma(m.convenios, x => x[f] || 0);
     const linhas = m.convenios.map(c => [esc(bonito(c.nome)), num(c.guias), brl(c.produzido), pct(c.pct), brlOu(c.recebido), brlOu(c.glosa), brlOu(c.saldo), brlOu(c.aberto), c.vencido ? `<b>${brl(c.vencido)}</b>` : VAZIO]);
     const cols = [{ t: 'Convênio' }, { t: 'Guias', n: 1 }, { t: 'Produzido', n: 1 }, { t: '% do total', n: 1 }, { t: 'Recebido', n: 1 }, { t: 'Glosa', n: 1 }, { t: 'A receber (saldo)', n: 1 }, { t: 'Faturas em aberto', n: 1 }, { t: 'Vencido', n: 1 }];
-    itens.push(ac('conv')('Convênios: do produzido ao recebido', `<p class="nota">Ordenado pelo que foi produzido em ${esc(m.rotulo)}. “Faturas em aberto” e “Vencido” mostram a posição de hoje, de todos os meses.</p>` +
-      tabela(cols, linhas, ['Total', num(t('guias')), brl(t('produzido')), '100%', m.sem_recebido ? VAZIO : brl(t('recebido')), m.sem_recebido ? VAZIO : brl(t('glosa')), m.sem_recebido ? VAZIO : brl(t('saldo')), brl(t('aberto')), brl(t('vencido'))]), { dica: `${m.convenios.length} convênios` }));
+    itens.push(ac('conv')('Convênios: do produzido ao recebido', `<p class="nota">${m.recebido_fonte ? 'Recebido: ' + esc(m.recebido_fonte) + '. ' : ''}${m.sem_glosa ? 'Glosa e a receber: em verificação (' + esc(m.sem_glosa) + '). ' : ''}Ordenado pelo que foi produzido em ${esc(m.rotulo)}. “Faturas em aberto” e “Vencido” mostram a posição de hoje, de todos os meses.</p>` +
+      tabela(cols, linhas, ['Total', num(t('guias')), brl(t('produzido')), '100%', m.sem_recebido ? VAZIO : brl(t('recebido')), m.sem_glosa ? VAZIO : brl(t('glosa')), m.sem_glosa ? VAZIO : brl(t('saldo')), brl(t('aberto')), brl(t('vencido'))]), { dica: `${m.convenios.length} convênios` }));
   }
   const f = m.funil_ref;
   if (f && f.tem && f.produzido) {
