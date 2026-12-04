@@ -106,7 +106,7 @@ function kpisHtml(m, prev) {
     ${kpi('Itens pendentes hoje', num(p.linhas), { comp: p.mais_15 ? `<span class="delta desce">${num(p.mais_15)} há mais de ${D.limites.pend_atencao} dias</span>` : `<span class="delta sobe">Nenhum há mais de ${D.limites.pend_atencao} dias</span>`, sub: `${num(p.solicitacoes)} solicitações · todos os meses` })}
     ${kpi(`Baixas de consumo em ${esc(m.rotulo)}`, num(mv.consumo_linhas), { sub: `${num(mv.consumo_itens)} itens diferentes · ${ultima}` })}
     ${kpi('Itens que pedem atenção', num(e.n_atencao), { comp: `de ${num(e.n_itens)} itens (${pct(e.n_itens ? e.n_atencao / e.n_itens * 100 : 0, 0)})`, sub: `${num(e.contagem.sem_lancamento)} sem estoque lançado · ${num(e.contagem.zerado + e.contagem.falta)} com pedido maior que o estoque` })}
-    ${kpi('Valor em estoque no Klingo', brlc(v.total), { fin: 1, titulo: brl(v.total), sub: `custo cadastrado em ${num(v.itens_com_custo)} de ${num(v.itens)} itens` })}
+    ${kpi('Valor em estoque no Klingo', brlc(v.total), { fin: 1, titulo: brl(v.total), sub: `custo no Klingo em ${num(v.itens_com_custo)} de ${num(v.itens)} itens com movimentação` })}
   </div>`;
 }
 
@@ -238,7 +238,7 @@ function itensResumoHtml() {
   const r = D.itens.resumo, t = r.itens;
   const confira = r.custo_confira.length ? `; o custo de ${r.custo_confira.map(i => esc(bonito(i))).join(', ')} precisa ser confirmado` : '';
   return `<div class="kpis">
-    ${kpi('Itens com custo', `${num(r.com_custo)} de ${num(t)}`, { destaque: 1, sub: pct(t ? r.com_custo / t * 100 : 0, 0) + ' do cadastro' })}
+    ${kpi('Itens com custo', `${num(r.com_custo)} de ${num(t)}`, { destaque: 1, sub: pct(t ? r.com_custo / t * 100 : 0, 0) + ' dos itens movimentados ou solicitados (custo do Klingo ou informado)' })}
     ${kpi('Baixas sem quantidade', pct(r.baixas ? r.baixas_zero_total / r.baixas * 100 : 0, 0), { sub: `${num(r.baixas_zero_total)} de ${num(r.baixas)} baixas de consumo` })}
     ${kpi('Consumo com valor conhecido', brlc(r.valor_consumo_ok), { titulo: brl(r.valor_consumo_ok), sub: 'só dos itens que têm custo' })}
   </div>`;

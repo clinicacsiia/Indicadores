@@ -868,7 +868,7 @@ function repKpis(ym) {
     : kpi('Produzido no mês', VAZIO, { sub: `O relatório de produção só cobre ${esc(R.producao_desde || 'os meses mais recentes')} em diante.` });
   const m1 = rep && rep.medicos[0];
   const k5 = kpi('Maior repasse', m1 ? brlc(m1.bruto) : VAZIO, { titulo: m1 ? brl(m1.bruto) : '',
-    sub: m1 ? `<b>${esc(m1.nome)}</b> · ${pct(m1.pct, 0)} do mês. Os 3 maiores levam <b>${pct(rep.conc.top3, 0)}</b>; ${num(rep.conc.n80)} médico(s) somam 80%.` : 'Sem repasse neste mês.' });
+    sub: m1 ? `<b>${esc(m1.nome)}</b> · ${pct(m1.pct, 0)} do mês. ${fraseConc(rep.n_medicos, rep.conc, { um: 'leva', varios: 'levam' }, { tudo: 'todo o repasse', parte: 'do repasse' })}` : 'Sem repasse neste mês.' });
   return `<div class="kpis">${k1}${k2}${k3}${k4}${k5}</div>`;
 }
 
@@ -892,6 +892,17 @@ function repEvolucaoHtml() {
     <section><h2>Produzido × repasse lançado</h2><p class="nota">Produção de cada mês (receita produzida: o que foi realizado, ainda não necessariamente faturado nem recebido) e quanto de repasse sai da conta nele (costuma pagar a produção de meses anteriores, então a proporção de um mês isolado varia).</p>${pxr}</section>`;
 }
 
+// "Os 3 maiores fazem X%" so faz sentido com mais de 3 medicos: com 1, 2 ou 3 a frase vira "o unico" / "os 2 médicos" e nao diz 100% como achado
+function maiores(n, verbo) {
+  if (n <= 1) return `O único médico ${verbo.um}`;
+  return n <= 3 ? `Os ${num(n)} médicos ${verbo.varios}` : `Os 3 maiores ${verbo.varios}`;
+}
+function fraseConc(n, conc, verbo, base) {
+  if (!n) return '';
+  if (n <= 3) return `${maiores(n, verbo)} ${base.tudo}.`;
+  return `${maiores(n, verbo)} <b>${pct(conc.top3, 0)}</b> ${base.parte}; ${num(conc.n80)} médico(s) somam 80%.`;
+}
+
 function repMedicos(pm) {
   const rep = pm.repasse;
   if (!rep) return `<section><h2>Para quem vai o repasse</h2><p class="vazio">Nenhum Honorário Médico lançado em ${esc(pm.rotulo)}.</p></section>`;
@@ -899,7 +910,7 @@ function repMedicos(pm) {
     tip: `${m.nome}\nBruto: ${brl(m.bruto)} (${pct(m.pct)} do repasse)\nLíquido: ${brl(m.liq)}${m.ret > 0.005 ? ` (retenção ${brl(m.ret)})` : ''}\n${num(m.qtd)} lançamento(s)\nEmpresa: ${m.empresas.join(', ')}` +
       (m.produzido != null ? `\nProduzido no mês: ${brl(m.produzido)}${m.taxa != null ? ` (repasse de ${pct(m.taxa, 1)})` : ''}` : '') }));
   const t3 = soma(rep.medicos.slice(0, 3), m => m.bruto), t10 = soma(rep.medicos.slice(3, 10), m => m.bruto), resto = Math.max(rep.bruto - t3 - t10, 0), nd = Math.max(rep.n_medicos - 10, 0);
-  const conc = empilhada([{ rotulo: '3 maiores', valor: t3, cor: 'var(--accent)' }, { rotulo: '4º ao 10º', valor: t10, cor: 'var(--neutro)' }, { rotulo: `Demais (${nd})`, valor: resto, cor: 'var(--neutro-3)' }], brlc);
+  const conc = empilhada([{ rotulo: rep.n_medicos < 3 ? (rep.n_medicos === 1 ? 'Único médico' : `Os ${rep.n_medicos}`) : '3 maiores', valor: t3, cor: 'var(--accent)' }, { rotulo: '4º ao 10º', valor: t10, cor: 'var(--neutro)' }, { rotulo: `Demais (${nd})`, valor: resto, cor: 'var(--neutro-3)' }], brlc);
   const faixas = barras(rep.faixas.map(f => ({ rotulo: f.faixa, valor: f.valor, texto: brlc(f.valor), extra: `${num(f.medicos)} médico(s)`, tip: `${f.faixa}\n${num(f.medicos)} médico(s) · ${brl(f.valor)}` })), '', '34%');
   return `<section class="grid2">
     <div><h2>Para quem vai o repasse</h2><p class="nota">Honorário Médico de ${esc(pm.rotulo)} por médico (bruto). ${rep.com_producao ? 'Passe o mouse para ver quanto o médico produziu no mês.' : 'O mês não tem relatório de produção para comparar.'}</p>
@@ -928,7 +939,7 @@ function repProducao(pm) {
   const cts = pro.centros.map(o => ({ rotulo: o.nome, valor: o.valor, texto: brlc(o.valor), extra: pct(o.pct, 0), tip: `${o.nome}\n${brl(o.valor)} (${pct(o.pct)})` }));
   const sem = pro.sem_medico > 0 ? `<p class="nota">Mais <b>${brlc(pro.sem_medico)}</b> (${pct(pro.sem_medico / pro.total * 100, 0)}) foram produzidos em equipamentos ou setores sem médico informado (RM, RX, TC, densitometria, mamografia...) e não entram no ranking.</p>` : '';
   return `<section class="grid2">
-    <div><h2>Quem mais produz</h2><p class="nota">Produzido em ${esc(pm.rotulo)} por médico. Os 3 maiores fazem <b>${pct(pro.conc.top3, 0)}</b> da produção com médico; ${num(pro.conc.n80)} médico(s) somam 80%.</p>
+    <div><h2>Quem mais produz</h2><p class="nota">Produzido em ${esc(pm.rotulo)} por médico. ${fraseConc(pro.n_medicos, pro.conc, { um: 'faz', varios: 'fazem' }, { tudo: 'toda a produção com médico', parte: 'da produção com médico' })}</p>
       ${barras(meds, 'Sem produção neste mês.', '44%', { porPagina: 12 })}${sem}</div>
     <div><h2>De onde vem a produção</h2><p class="nota">Por operadora (as maiores) e por centro de resultado em ${esc(pm.rotulo)}.</p>
       ${barras(ops, '', '38%', { porPagina: 8 })}<h3 style="margin:16px 0 4px;font-size:14px">Por centro de resultado</h3>${barras(cts, '', '38%', { porPagina: 8 })}</div></section>`;

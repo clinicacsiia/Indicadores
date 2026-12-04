@@ -197,11 +197,19 @@ def montar_mes(ym: str, hoje: date, d: dict, per: pc.Periodo | None = None) -> d
                       "Faturas Emitidas · Fatura - Valor (sem canceladas)", f"Competência: {rot_m}"))
 
     ab_ok = tem_colunas(ab, "Vencimento", "Valor Bruto")
+    # o #13328 lista tambem faturas ja recebidas e nao baixadas, pelo valor bruto: sem a coluna "A Receber" o vencido nao tem como ser
+    # somado com certeza e fica de fora (gerar_faturamento.aberto_confiavel); o que ainda vai vencer bate com o Klingo
+    tem_saldo = False
+    if ab_ok:
+        import gerar_faturamento as gfat  # noqa: E402
+        ab, tem_saldo = gfat.aberto_confiavel(ab, hoje_ts.date())
     aberto_hoje = ab[ab["Vencimento"].dt.normalize() >= hoje_ts] if ab_ok else ab
     vencidas = ab[ab["Vencimento"].dt.normalize() < hoje_ts] if ab_ok else ab
     ab_mes = ab[pp.dentro(ab["Vencimento"])] if ab_ok else ab
+    txt_vencidas = (f"vencidas sem baixa <b>{brl(float(vencidas['Valor Bruto'].fillna(0).sum()))}</b> ({len(vencidas)})" if tem_saldo
+                    else "vencidas sem baixa: <b>—</b> (aguarda a coluna A Receber no relatório Faturas Não Baixadas do Klingo)")
     cards.append(card("em_aberto", 2, "Em aberto", DIRETO, float(aberto_hoje["Valor Bruto"].fillna(0).sum()) if ab_ok else 0.0, "brl",
-                      f"<b>{len(aberto_hoje)}</b> fatura(s) a vencer · vencidas sem baixa <b>{brl(float(vencidas['Valor Bruto'].fillna(0).sum())) if ab_ok else 'R$ 0,00'}</b> ({len(vencidas)}) · vencem em {rot}: <b>{brl(float(ab_mes['Valor Bruto'].fillna(0).sum())) if ab_ok else 'R$ 0,00'}</b>",
+                      f"<b>{len(aberto_hoje)}</b> fatura(s) a vencer · {txt_vencidas} · vencem em {rot}: <b>{brl(float(ab_mes['Valor Bruto'].fillna(0).sum())) if ab_ok else 'R$ 0,00'}</b>",
                       "Faturas em Aberto (Valor Bruto, Vencimento)", "Posição de hoje"))
 
     pt_ok = tem_colunas(part, "Data de Recebimento", "Valor Líquido", "Data do Atendimento")
@@ -233,7 +241,6 @@ def montar_mes(ym: str, hoje: date, d: dict, per: pc.Periodo | None = None) -> d
                       "“Liquidado” é o que foi baixado; “conciliado” depende de marcar a baixa como conciliada no Klingo (hoje nenhuma está)."))
 
     faturado_conv = float(fe["_valor"].fillna(0).sum()) if len(fe) else 0.0
-    acatada_ctrl = float(ctrl["Glosa Acatada"].fillna(0).sum()) if tem_colunas(ctrl, "Glosa Acatada") else 0.0
     gl_mes_acat = float(c["Glosa Acatada"].fillna(0).sum()) if len(c) and "Glosa Acatada" in c else 0.0
     saldo_conv = faturado_conv - rec_conv - gl_mes_acat
     a_rec_part = float(part[pp.dentro(part["Data do Atendimento"]) & (part["Data de Recebimento"].dt.normalize() > hoje_ts)]["Valor Líquido"].fillna(0).sum()) if pt_ok else 0.0
@@ -244,15 +251,17 @@ def montar_mes(ym: str, hoje: date, d: dict, per: pc.Periodo | None = None) -> d
                       "O campo “A Receber (Saldo)” do relatório Controle por Convênio só vem preenchido para um convênio; por isso o saldo é calculado aqui."))
 
     # ---------------------------------------------------------------- bloco 3: glosas (acumulado, de todas as competencias)
-    gl_total_ctrl = float(ctrl["Glosa"].fillna(0).sum()) if tem_colunas(ctrl, "Glosa") else 0.0
-    gl_guias = float(g["Movimentação Guia - Valor Glosado"].fillna(0).sum()) if tem_colunas(g, "Movimentação Guia - Valor Glosado") else 0.0
     gl = glosas
     nota_arq = ("O relatório de Glosas e Recursos está ligado, mas ainda não tem nenhuma linha (nenhuma glosa lançada no Klingo). Aparece aqui quando houver." if not gl["tem"] else "")
-    total = gl["glosado"] if (gl["tem"] and gl.get("glosado") is not None) else max(gl_total_ctrl, gl_guias)
-    cls_total = DIRETO if (gl["tem"] and gl.get("glosado") is not None) else PROXY
-    cards.append(card("glosa_total", 3, "Glosa total", cls_total, total, "brl",
-                      (f"Controle por Convênio: <b>{brl(gl_total_ctrl)}</b> · guias: <b>{brl(gl_guias)}</b>. " if not gl["tem"] else "") + (nota_arq or f"{gl['linhas']} linha(s) no relatório de Glosas e Recursos."),
-                      "Glosas e Recursos · valor glosado; sem ele, Controle por Convênio Glosa e Guias Valor Glosado", "Acumulado desde set/2026",
+    # Sem o relatorio de Glosas e Recursos, a glosa total nao tem fonte confiavel: Controle por Convenio e Guias davam R$ 1,4 mil contra
+    # R$ 24,5 mil glosados nas faturas do Klingo (dez/2026). O card fica "—" ate o #13375 voltar a ser coletado.
+    SEM_GLOSA = ("Sem fonte confiável: o relatório Glosas e Recursos (#13375) não está sendo coletado, e o Controle por Convênio e as Guias "
+                 "mostram bem menos glosa do que as faturas do Klingo.")
+    tem_glosado = gl["tem"] and gl.get("glosado") is not None
+    total = gl["glosado"] if tem_glosado else None
+    cards.append(card("glosa_total", 3, "Glosa total", DIRETO if tem_glosado else SEM_FONTE, total, "brl",
+                      f"{gl['linhas']} linha(s) no relatório de Glosas e Recursos." if tem_glosado else SEM_GLOSA,
+                      "Glosas e Recursos · valor glosado", "Acumulado desde set/2026",
                       "Hoje o Klingo não registra nenhuma glosa." if total == 0 else None))
 
     rec_ok = gl["tem"] and gl.get("recursado") is not None
@@ -269,9 +278,9 @@ def montar_mes(ym: str, hoje: date, d: dict, per: pc.Periodo | None = None) -> d
                       "Valor deferido nos recursos." if rcb_ok else nota_arq or "O relatório de Glosas e Recursos não tem uma coluna de valor deferido/recuperado.",
                       "Glosas e Recursos · valor deferido", "Acumulado desde set/2026"))
     acat_ok = gl["tem"] and gl.get("perda") is not None
-    cards.append(card("glosa_acatada", 3, "Glosa acatada", DIRETO if acat_ok else PROXY, gl["perda"] if acat_ok else acatada_ctrl, "brl",
-                      "Perda definitiva no relatório de Glosas e Recursos." if acat_ok else f"Coluna “Glosa Acatada” do relatório Controle por Convênio. Ela não separa “sem recurso” de “recurso indeferido”.",
-                      "Glosas e Recursos · perda definitiva; sem ele, Controle por Convênio Glosa Acatada", "Acumulado desde set/2026"))
+    cards.append(card("glosa_acatada", 3, "Glosa acatada", DIRETO if acat_ok else SEM_FONTE, gl["perda"] if acat_ok else None, "brl",
+                      "Perda definitiva no relatório de Glosas e Recursos." if acat_ok else SEM_GLOSA,
+                      "Glosas e Recursos · perda definitiva", "Acumulado desde set/2026"))
 
     # ---------------------------------------------------------------- detalhes do mes
     por_sit = []

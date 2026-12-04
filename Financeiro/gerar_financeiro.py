@@ -72,9 +72,17 @@ def faixas_vencidas(d: pd.DataFrame, hoje: date) -> list[dict]:
 
 
 def faturas_em_aberto() -> pd.DataFrame | None:
-    """Faturas de convenio ainda nao baixadas, com vencimento (vem do painel de Faturamento, se ele ja foi baixado)."""
+    """Faturas de convenio ainda nao baixadas, com vencimento (vem do painel de Faturamento, se ele ja foi baixado).
+
+    So as que da para somar com certeza (gerar_faturamento.aberto_confiavel): o relatorio traz o valor bruto e inclui faturas ja recebidas
+    e nao baixadas, entao, sem a coluna "A Receber", as vencidas ficam de fora do "a receber" e so entram as que ainda vao vencer."""
     try:
         ab = k.carregar(PASTA.parent / "Faturamento")["Faturas em Aberto"]
+        pasta_fat = str(PASTA.parent / "Faturamento")
+        if pasta_fat not in sys.path:
+            sys.path.insert(0, pasta_fat)
+        import gerar_faturamento as gfat  # noqa: E402
+        ab, _ = gfat.aberto_confiavel(ab, date.today())
         return ab[ab["Vencimento"].notna()]
     except Exception:
         return None
@@ -200,15 +208,38 @@ def convenio_produzido(ym: str) -> float | None:
         return None
 
 
+IMPOSTOS_CRED = ("ISS", "IR", "PIS", "COFINS", "CSLL")
+
+
+def creditos_conferidos(cred: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Tira os meses do Creditos de Convenio (#13295) cujos numeros nao fecham: "Total de Impostos" tem de ser ISS + IR + PIS + COFINS + CSLL.
+    Quando o Klingo muda o relatorio e os titulos ficam trocados (dez/2026: "Valor Bruto" trazia o liquido, "ISS" o bruto), essa conta
+    falha em quase toda linha. Devolve (creditos que fecham, meses retirados). Mes com mais de 10% das linhas sem fechar sai inteiro."""
+    if not len(cred) or "Total de Impostos" not in cred or not all(c in cred for c in IMPOSTOS_CRED):
+        return cred, []
+    soma = sum(pd.to_numeric(cred[c], errors="coerce").fillna(0) for c in IMPOSTOS_CRED)
+    total = pd.to_numeric(cred["Total de Impostos"], errors="coerce").fillna(0)
+    falha = (soma - total).abs() > 0.05 + 0.01 * total.abs()
+    taxa = falha.groupby(cred[k.COL_MES]).mean()
+    ruins = sorted(m for m, t in taxa.items() if t > 0.10)
+    return cred[~cred[k.COL_MES].isin(ruins)], ruins
+
+
 def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = False):
     """Escreve o painel. `de`/`ate` ("AAAA-MM") = periodo pedido no filtro; com `devolver_html` devolve a pagina (texto) em vez de gravar."""
     defn = k.ler_definicao(PASTA)
     abas = k.carregar(PASTA)
     lanc, part, cred = abas[ABA_LANC], abas[ABA_PART], abas[ABA_CRED]
+    cred, cred_ruins = creditos_conferidos(cred)
     hoje = date.today()
     ym_hoje = hoje.strftime("%Y-%m")
 
     meses, atencao, extras = {}, [], {}
+    if cred_ruins:
+        atencao.append({"nivel": "critico", "titulo": "Créditos de Convênio com colunas trocadas",
+                        "texto": f"No relatório Créditos de Convênio (#13295), o Total de Impostos não bate com ISS + IR + PIS + COFINS + CSLL em "
+                                 f"{', '.join(pc.rotulo_mes(m) for m in cred_ruins)}: o Klingo mudou o relatório e os títulos das colunas ficaram trocados. "
+                                 "Esses meses ficaram fora dos créditos identificados até a coleta trazer os títulos novos."})
     per, info = None, None
     dados = len(lanc) > 0
     if dados:
@@ -253,7 +284,9 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
         cred_ref = cred[cred[k.COL_MES] == ref] if len(cred) else cred
         rec_conv = float(cred_ref["Valor Recebido"].fillna(0).sum()) if len(cred_ref) else 0.0
         extras["convenio"] = {"ref": pc.rotulo_mes(ref), "produzido": prod_conv, "recebido": rec_conv, "creditos": int(len(cred_ref))}
-        if prod_conv and rec_conv / prod_conv < 0.10:
+        if ref in cred_ruins:   # o mes saiu por colunas trocadas: sem numero, sem alerta de "quase nada identificado"
+            extras["convenio"]["recebido"] = None
+        elif prod_conv and rec_conv / prod_conv < 0.10:
             atencao.append({"nivel": "atencao", "titulo": "Convênios: quase nenhum crédito identificado",
                             "texto": f"Em {pc.rotulo_mes(ref)} a clínica produziu <b>{brl(prod_conv)}</b> com convênios, mas só <b>{brl(rec_conv)}</b> "
                                      f"({rec_conv / prod_conv * 100:.1f}%) aparecem como créditos identificados. Sem identificar os créditos, o caixa dos convênios não fecha."})

@@ -18,6 +18,7 @@
       "id": 13297,
       "aba": "Recebimento Particular",
       "descricao": "Recebimentos Particulares com Taxa e Líquido: o que entra por cartão, Pix e dinheiro, com a taxa da maquininha",
+      "colunas_sem_titulo_conferidas": "03/12/2026: col10-15 sem título; Valor Bruto = Taxa + Valor Líquido em todas as linhas e as datas/tipo no lugar. A coluna Atendimento passou a trazer 1 (os ids foram para col10): o painel não a usa.",
       "periodo": "periodo0",
       "meses_a_frente": 6,
       "ordenar": ["Data de Recebimento", "Paciente"],

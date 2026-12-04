@@ -170,19 +170,19 @@ function metasGraf(m) {
   if (!mt) return `<section><h2>Metas de atendimento</h2><p class="vazio">O painel de Metas ainda não tem dados de ${esc(m.rotulo)}. Abra o menu Metas e use <b>Atualizar agora</b>.</p></section>`;
   const itens = [...mt.itens].sort((a, b) => a.pct - b.pct);
   return `<section><h2>Metas de atendimento em ${esc(m.rotulo)}</h2>
-    <p class="nota">${mt.fechado ? 'Mês fechado.' : `${pct(mt.esperado_pct, 0)} do mês já passou (${num(mt.uteis_decorridos, 1)} de ${mt.uteis_total} dias úteis); a marca preta é onde cada barra deveria estar hoje.`} Da mais atrasada para a mais folgada. As metas são as do painel de Metas.</p>
+    <p class="nota">${mt.fechado ? 'Mês fechado.' : `${pct(mt.esperado_pct, 1)} do mês já passou (${num(mt.uteis_decorridos, 1)} de ${mt.uteis_total} dias úteis); a marca preta é onde cada barra deveria estar hoje.`} Da mais atrasada para a mais folgada. As metas são as do painel de Metas.</p>
     ${barras(itens.map(i => ({ rotulo: `${i.nome} (${i.grupo})`, valor: i.pct, texto: pct(i.pct, 0), extra: `${num(i.realizado)} de ${num(i.meta)}`, cor: corMeta(i.status), marca: mt.fechado ? 100 : mt.esperado_pct,
       tip: `${i.nome}\nFeito ${num(i.realizado)} de ${num(i.meta)} (${pct(i.pct, 0)})\nFaltam ${num(i.faltam)}${i.por_dia ? '\nPrecisa de ~' + num(i.por_dia) + ' por dia útil' : ''}` })), '', '40%', { max: Math.max(100, ...itens.map(i => i.pct)) })}</section>`;
 }
 function esperaGraf(m) {
   const e = m.espera;
-  const bar = (ls, larg) => barras(ls.filter(r => r.esp_med != null).map(r => ({ rotulo: bonito(r.nome), valor: r.esp_med, texto: mn(r.esp_med), extra: `${num(r.n)} atend.`, cor: corEspera(r.esp_med),
-    tip: `${r.nome}\nEspera mediana ${mn(r.esp_med)}, 90% até ${mn(r.esp_p90)}\n${num(r.n)} atendimentos` })), 'Sem dados.', larg);
+  const bar = (ls, larg) => barras(ls.filter(r => r.esp_med != null).map(r => ({ rotulo: bonito(r.nome), valor: r.esp_med, texto: mn(r.esp_med), extra: `${num(r.esp_n)} medidos`, cor: corEspera(r.esp_med),
+    tip: `${r.nome}\nEspera mediana ${mn(r.esp_med)}, 90% até ${mn(r.esp_p90)}\n${num(r.esp_n)} com espera medida, de ${num(r.n)} atendimentos` })), 'Sem dados.', larg);
   const pior = ls => [...ls].sort((a, b) => (b.esp_med ?? -1) - (a.esp_med ?? -1));
   return `<section><h2>Espera em ${esc(m.rotulo)}</h2>
     <p class="nota">Espera = ${e.real ? 'do Check-In (chegada do paciente) ao início do atendimento' : 'do registro ao início do atendimento'}, mediana. Sempre do pior para o melhor. A barra fica cinza até ${L.espera_meta_min} min, laranja acima disso e vermelha acima de ${L.espera_critica_min} min.</p>
     <div class="grid2"><div><h3>Por setor</h3>${bar(pior(e.setor), '40%')}</div><div><h3>Por dia da semana</h3>${bar(pior(e.semana), '40%')}</div></div>
-    <div class="grid2" style="margin-top:28px"><div><h3>Por hora do ${e.real ? 'Check-In' : 'registro'}</h3>${bar(pior(e.hora), '22%')}</div><div><h3>Por especialidade</h3><p class="nota">Com ao menos 10 atendimentos medidos.</p>${bar(pior(e.esp).slice(0, 10), '44%')}</div></div></section>`;
+    <div class="grid2" style="margin-top:28px"><div><h3>Por hora do ${e.real ? 'Check-In' : 'registro'}</h3>${bar(pior(e.hora), '22%')}</div><div><h3>Por especialidade</h3><p class="nota">Com ao menos 10 atendimentos no mês.</p>${bar(pior(e.esp).slice(0, 10), '44%')}</div></div></section>`;
 }
 function fluxoGraf(m) {
   const f = m.fluxo;
@@ -259,10 +259,10 @@ function detalhes(m) {
   if (m.profissionais.length) it.push(acordeao(SEM_FIN ? 'Produtividade: todos os profissionais' : 'Produção: todos os profissionais', `<p class="nota">${SEM_FIN ? 'A ordem é do que mais atendeu para o que menos atendeu.' : 'A ordem é da maior para a menor produção.'}</p>${tabela(colsP, porVolume(m.profissionais).map(linhaP))}`, { dica: `${m.profissionais.length} profissionais` }));
   if (m.equipamentos.length) it.push(acordeao(SEM_FIN ? 'Produtividade: equipamentos e salas' : 'Produção: equipamentos e salas', `<p class="nota">A coluna do relatório mistura pessoas e aparelhos; aqui ficam os aparelhos e salas.</p>${tabela(colsP, porVolume(m.equipamentos).map(linhaP))}`, { dica: `${m.equipamentos.length} equipamentos` }));
   const e = m.espera;
-  const tab = (ls, rot) => tabela([{ t: rot }, { t: 'Atendimentos', n: 1 }, { t: 'Espera (mediana)', n: 1 }, { t: '90% esperam até', n: 1 }, { t: `Acima de ${L.espera_meta_min} min`, n: 1 }, { t: 'Duração (mediana)', n: 1 }, { t: '90% até', n: 1 }],
-    ls.map(r => [esc(bonito(r.nome)), num(r.n), `<span class="${classeEspera(r.esp_med)}">${mn(r.esp_med)}</span>`, mn(r.esp_p90), r.esp_acima == null ? VAZIO : pct(r.esp_acima, 0), mn(r.exa_med), mn(r.exa_p90)]));
+  const tab = (ls, rot) => tabela([{ t: rot }, { t: 'Atendimentos', n: 1 }, { t: 'Com espera medida', n: 1 }, { t: 'Espera (mediana)', n: 1 }, { t: '90% esperam até', n: 1 }, { t: `Acima de ${L.espera_meta_min} min`, n: 1 }, { t: 'Duração (mediana)', n: 1 }, { t: '90% até', n: 1 }],
+    ls.map(r => [esc(bonito(r.nome)), num(r.n), num(r.esp_n), `<span class="${classeEspera(r.esp_med)}">${mn(r.esp_med)}</span>`, mn(r.esp_p90), r.esp_acima == null ? VAZIO : pct(r.esp_acima, 0), mn(r.exa_med), mn(r.exa_p90)]));
   it.push(acordeao('Espera e duração: por setor', tab(e.setor, 'Setor'), { dica: `${e.setor.length} setores` }));
-  it.push(acordeao('Espera e duração: por especialidade', `<p class="nota">Especialidades com ao menos 10 atendimentos medidos.</p>${tab(e.esp, 'Especialidade')}`, { dica: `${e.esp.length} especialidades` }));
+  it.push(acordeao('Espera e duração: por especialidade', `<p class="nota">Especialidades com ao menos 10 atendimentos no mês.</p>${tab(e.esp, 'Especialidade')}`, { dica: `${e.esp.length} especialidades` }));
   const f = m.fluxo;
   if (f) {
     it.push(acordeao('Fluxo: cada etapa', tabela([{ t: '#', n: 1 }, { t: 'Etapa' }, { t: 'Registros', n: 1 }, { t: 'Mediana', n: 1 }, { t: '90% até', n: 1 }, { t: 'Horas acumuladas', n: 1 }, { t: '% do tempo', n: 1 }, { t: 'Abertas por mais de 1 dia', n: 1 }],

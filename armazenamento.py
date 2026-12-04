@@ -38,7 +38,8 @@ DEPENDENCIAS = {
     "suprimentos": ["faturamento", "atendimento"],
     "atendimento": ["metas"],
     "tempo": ["atendimento"],   # le as abas Atendimentos e Fluxo na Recepcao do Atendimento (nao tem relatorio proprio)
-    "despesas": ["financeiro"], # a aba Planilha cruza os Lancamentos do Financeiro (#798: empresa e vencimento) com os fornecedores das Despesas
+    "despesas": ["financeiro", "faturamento"],   # a aba Planilha cruza os Lancamentos do Financeiro (#798: empresa e vencimento) com os
+                                                 # fornecedores; o Repasse medico usa a Receita Produzida (#26) do Faturamento
 }
 PAINEL_METAS, ABA_METAS = "metas", "Dados"
 

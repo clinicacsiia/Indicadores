@@ -108,9 +108,30 @@ def faixa_de_atraso(dias: int) -> tuple[int, str]:
 COR_FAIXA = ["var(--crit)", "var(--crit)", "var(--serious)", "var(--warn)", "var(--s1)", "var(--s1)", "var(--s1)"]
 
 
-def montar_aberto(ab: pd.DataFrame, hoje: date) -> dict:
+COL_SALDO_ABERTO = "A Receber"   # coluna que falta no #13328 (Faturas Nao Baixadas): o saldo de cada fatura, ja descontado o que foi recebido
+
+
+def aberto_confiavel(ab: pd.DataFrame, hoje: date) -> tuple[pd.DataFrame, bool]:
+    """(faturas em aberto que da para somar, tem_saldo).
+
+    O #13328 so traz o Valor Bruto e lista tambem faturas ja Movimentadas (recebidas, inteira ou parcialmente) e nao baixadas: em
+    dez/2026 o vencido somava R$ 1,13 mi contra R$ 491 mil a receber no Klingo. Sem a coluna "A Receber" no relatorio, o que ja venceu
+    nao tem como ser somado com certeza e fica de fora (aparece como "—"); o que ainda vai vencer bate com o Klingo e continua.
+    Com a coluna, ela passa a ser o valor ("Valor Bruto") de cada fatura e tudo volta."""
+    if ab is None or not len(ab):
+        return ab, False
     a = ab.copy()
-    a["_dias"] = a["Vencimento"].map(lambda d: (hoje - d.date()).days if pd.notna(d) else None)
+    if COL_SALDO_ABERTO in a.columns and pd.to_numeric(a[COL_SALDO_ABERTO], errors="coerce").notna().any():
+        a["Valor Bruto"] = pd.to_numeric(a[COL_SALDO_ABERTO], errors="coerce")
+        return a[a["Valor Bruto"].fillna(0) > 0.005], True
+    return a[a["Vencimento"].notna() & (a["Vencimento"].dt.normalize() >= pd.Timestamp(hoje))], False
+
+
+def montar_aberto(ab: pd.DataFrame, hoje: date) -> dict:
+    a, tem_saldo = aberto_confiavel(ab, hoje)
+    a = a.copy()
+    # sem nenhuma fatura (todas ja vencidas e fora da soma) o map devolveria uma serie vazia de datas: as comparacoes abaixo quebrariam
+    a["_dias"] = pd.Series([(hoje - d.date()).days if pd.notna(d) else None for d in a["Vencimento"]], index=a.index, dtype="float64")
     valor = a["Valor Bruto"].fillna(0)
     vencidas = a[a["_dias"].fillna(-999) > 0]
     faixas = {}
@@ -130,6 +151,8 @@ def montar_aberto(ab: pd.DataFrame, hoje: date) -> dict:
     por_conv.sort(key=lambda x: (-x["vencido_valor"], -x["valor"]))
     lista = vencidas.sort_values(["_dias", "Valor Bruto"], ascending=[False, False]).head(15)
     return {
+        "tem_saldo": tem_saldo,   # False = o vencido nao tem como ser somado (falta a coluna A Receber no #13328): a tela mostra "—"
+        "a_vencer_valor": float(a.loc[a["_dias"].fillna(1) <= 0, "Valor Bruto"].fillna(0).sum()), "a_vencer_qtd": int((a["_dias"].fillna(1) <= 0).sum()),
         "total": float(valor.sum()), "qtd": int(len(a)),
         "sem_valor": int((a["Valor Bruto"].fillna(0) <= 0).sum()),
         "sem_valor_itens": gp.tabela(["Nº do Lote", "Convênio", "Fatura em", "Vencimento"],
@@ -369,6 +392,7 @@ def montar_faturas(f: pd.DataFrame, hoje: date) -> dict:
 
 def montar_funil(ym: str, f: pd.DataFrame, c: pd.DataFrame) -> dict:
     """Do produzido (#13329) ao faturado, enviado e recebido, por convenio, para a competencia ym (mes em que comeca o periodo da fatura)."""
+    c = consolidar_controle(c)
     linhas: dict[str, dict] = {}
 
     def linha(chave, nome):
@@ -377,7 +401,7 @@ def montar_funil(ym: str, f: pd.DataFrame, c: pd.DataFrame) -> dict:
 
     for _, r in c.iterrows():
         x = linha(norm(r["Convênio"]), r["Convênio"])
-        x["produzido"], x["guias"], x["recebido"] = nz(r["Produzido"]), int(nz(r["Qtd. Guias"])), nz(r["Recebido"])
+        x["produzido"], x["guias"], x["recebido"] = nz(r["Produzido"]), (None if pd.isna(r["Qtd. Guias"]) else int(r["Qtd. Guias"])), nz(r["Recebido"])
     if len(f):
         a = f[f["_comp"] == ym]
         for op, g in a[a["_st"] != CANCELADA].groupby("_op"):
@@ -528,7 +552,9 @@ def montar_mes(ym: str, prod: pd.DataFrame, ctrl: pd.DataFrame, aberto: dict, ho
     receita = float(p["Valor"].sum())
     qtd = float(p["Quantidade"].sum())
     particular = float(p.loc[p["Operadora"].map(norm) == PARTICULAR, "Valor"].sum())
-    pacientes = int(p["Paciente"].nunique())
+    # Paciente pelo Id quando o relatorio traz (dois pacientes com o mesmo nome contam dois); o #26 hoje so traz o nome.
+    pac_por_id = "Paciente - Id" in p.columns and p["Paciente - Id"].notna().any()
+    pacientes = int(p["Paciente - Id" if pac_por_id else "Paciente"].nunique())
 
     # comparacao com o mes anterior: mes fechado -> total x total; mes aberto -> mesmo ponto (dias completos)
     ref_valor, ref_txt, variacao = None, None, None
@@ -571,10 +597,10 @@ def montar_mes(ym: str, prod: pd.DataFrame, ctrl: pd.DataFrame, aberto: dict, ho
     total_prod_conv = float(c["Produzido"].fillna(0).sum())
     for _, r in c.sort_values("Produzido", ascending=False).iterrows():
         ab = abertos.get(norm(r["Convênio"]), {})
-        conv.append({"nome": r["Convênio"], "guias": r["Qtd. Guias"], "produzido": r["Produzido"],
+        conv.append({"nome": r["Convênio"], "guias": None if pd.isna(r["Qtd. Guias"]) else r["Qtd. Guias"], "produzido": r["Produzido"],
                      "pct": (r["Produzido"] / total_prod_conv * 100) if total_prod_conv else 0.0,
-                     "recebido": r["Recebido"], "glosa": r["Glosa"], "saldo": r["A Receber (Saldo)"],
-                     "aberto": ab.get("valor"), "vencido": ab.get("vencido_valor")})
+                     "recebido": r["Recebido"], "glosa": r["Glosa"], "saldo": None if pd.isna(r["A Receber (Saldo)"]) else r["A Receber (Saldo)"],
+                     "aberto": ab.get("valor") if aberto.get("tem_saldo") else None, "vencido": ab.get("vencido_valor") if aberto.get("tem_saldo") else None})
     recebido_conv = float(c["Recebido"].fillna(0).sum())
     glosa = float(c["Glosa"].fillna(0).sum())
 
@@ -602,7 +628,7 @@ def montar_mes(ym: str, prod: pd.DataFrame, ctrl: pd.DataFrame, aberto: dict, ho
     funil_ref = funil if fechado else montar_funil(ym_ant, fat, ctrl[ctrl[k.COL_MES] == ym_ant])
 
     alertas = []
-    if aberto["vencido_qtd"]:
+    if aberto["vencido_qtd"] and aberto.get("tem_saldo"):
         alertas.append({"nivel": "critico", "titulo": "Faturas vencidas e ainda não baixadas", "itens": aberto["vencidas_itens"],
                         "texto": f"<b>{aberto['vencido_qtd']}</b> fatura(s) somando <b>{pc_brl(aberto['vencido_valor'])}</b> já passaram do vencimento"
                                  f" (a mais antiga há <b>{aberto['maior_atraso']}</b> dias). Veja a lista em “Faturas em aberto”."})
@@ -646,7 +672,7 @@ def montar_mes(ym: str, prod: pd.DataFrame, ctrl: pd.DataFrame, aberto: dict, ho
 
     return {
         "rotulo": rot, "fechado": fechado, "tem_dados": bool(len(p)), "ym_ant": ym_ant,        "ultimo_registro": p["Data"].max().strftime("%d/%m/%Y %H:%M") if len(p) else None,
-        "kpi": {"receita": receita, "procedimentos": qtd, "pacientes": pacientes,
+        "kpi": {"receita": receita, "procedimentos": qtd, "pacientes": pacientes, "pacientes_por_nome": not pac_por_id,
                 "ticket": receita / qtd if qtd else None, "particular": particular,
                 "particular_pct": particular / receita * 100 if receita else None,
                 "variacao": variacao, "ref_txt": ref_txt, "ritmo": ritmo, "projecao": projecao,
@@ -669,6 +695,30 @@ def pc_brl(v: float) -> str:
 
 
 COLS_CONTROLE_SOMA = ["Qtd. Guias", "Produzido", "Recebido", "Glosa", "Glosa Acatada", "A Receber (Saldo)"]
+# Em nov/2026 o Klingo mudou o #13329: passou a vir uma linha por paciente (Paciente - Nome, Profissional - Id, Motivo da Glosa), sem
+# "Qtd. Guias", e o "A Receber (Saldo)" chega negativo (-R$ 6,7 mil em nov). O painel soma por convenio e mes; o saldo so vale no
+# formato antigo (uma linha por convenio, com Qtd. Guias), onde ele vinha do proprio Klingo.
+COLS_CONTROLE_NOVO = ("Paciente - Nome", "Profissional - Id")
+
+
+def consolidar_controle(c: pd.DataFrame) -> pd.DataFrame:
+    """Controle por Convenio com uma linha por (mes, convenio), nos dois formatos do #13329. Ja consolidado: devolve igual."""
+    if c is None or not len(c) or "Convênio" not in c.columns:
+        return c
+    novo = any(x in c.columns for x in COLS_CONTROLE_NOVO)
+    if not novo and "Qtd. Guias" in c.columns and not c.duplicated([k.COL_MES, "Convênio"] if k.COL_MES in c.columns else ["Convênio"]).any():
+        return c
+    x = c.copy()
+    if novo:   # saldo do formato novo nao confere (vem negativo): fica vazio; guias nao existe mais
+        x["A Receber (Saldo)"] = float("nan")
+        if "Qtd. Guias" not in x.columns:
+            x["Qtd. Guias"] = float("nan")
+    for col in COLS_CONTROLE_SOMA:
+        if col not in x.columns:
+            x[col] = float("nan")
+    chave = [col for col in (k.COL_MES, "Convênio") if col in x.columns]
+    outras = {col: "first" for col in ("Atualizado em",) if col in x.columns}
+    return x.groupby(chave, as_index=False, dropna=False).agg({**{col: (lambda s: s.sum(min_count=1)) for col in COLS_CONTROLE_SOMA}, **outras})
 
 
 def somar_convenios(c: pd.DataFrame) -> pd.DataFrame:
@@ -700,14 +750,14 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
     cfg = json.loads((gd.METAS).read_text(encoding="utf-8"))
     defn = k.ler_definicao(PASTA)
     abas = k.carregar(PASTA)
-    prod, ctrl, ab = abas[ABA_PROD], abas[ABA_CTRL], abas[ABA_ABERTO]
+    prod, ctrl, ab = abas[ABA_PROD], consolidar_controle(abas[ABA_CTRL]), abas[ABA_ABERTO]
     fat_todas = preparar_faturas(abas[ABA_FAT])
     ALERTAS_DADO_VELHO[:] = dados_velhos(abas, date.today())
     # Fatura emitida antes do Klingo e de teste (ou do sistema anterior): nao entra em prazo aprendido, cancelamento, SUS mes a mes nem funil.
     # A conferencia com as Faturas em Aberto olha tudo, para nao acusar diferenca que so existe por causa do recorte.
     fat = faturas_do_klingo(fat_todas)
     hoje = date.today()
-    aberto = montar_aberto(ab, hoje) if len(ab) else {"total": 0, "qtd": 0, "sem_valor": 0, "vencido_valor": 0, "vencido_qtd": 0,
+    aberto = montar_aberto(ab, hoje) if len(ab) else {"tem_saldo": False, "a_vencer_valor": 0, "a_vencer_qtd": 0, "total": 0, "qtd": 0, "sem_valor": 0, "vencido_valor": 0, "vencido_qtd": 0,
                                                       "maior_atraso": 0, "faixas": [], "por_convenio": [], "lista_vencidas": [],
                                                       "sem_valor_itens": gp.tabela([], []), "vencidas_itens": gp.tabela([], [])}
     fg = montar_faturas(fat, hoje)
