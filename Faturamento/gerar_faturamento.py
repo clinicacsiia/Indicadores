@@ -20,6 +20,8 @@ import klingo_relatorios as k  # noqa: E402
 import painel_comum as pc  # noqa: E402
 import gerar_dashboard as gd  # noqa: E402  (dias uteis das Metas)
 import guia_pendencias as gp  # noqa: E402
+import certeza  # noqa: E402
+import fonte_banco  # noqa: E402
 
 MODELO = PASTA / "dashboard_modelo.html"
 SAIDA = PASTA / "Dashboard Faturamento.html"
@@ -776,6 +778,10 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
                 info["notas"] = ["Controle por Convênio (produzido, recebido e glosa por convênio) e o funil de faturas só existem por mês: nesses blocos entram os meses "
                                  "inteiros que o período toca. Produção, procedimentos, pacientes e dias úteis seguem exatamente os dias escolhidos."]
 
+    if fonte_banco.ativa():   # nuvem: so aparece o que a conciliacao do banco garante (ver certeza.py)
+        resumo = certeza.aplicar(meses, certeza.carregar())
+        for n, motivo in {**resumo["bloqueados"], **resumo["sem_recebido"]}.items():
+            print(f">>> CERTEZA: {n} escondido: {motivo}", flush=True)
     arq = arquivo_dados()
     dados_em = datetime.fromtimestamp(arq.stat().st_mtime) if arq.exists() else datetime.now()
     payload = {
