@@ -96,10 +96,12 @@ function kpisHtml(m, prev) {   // prev: mes (ou periodo) anterior, so para razoe
   const vencPct = ab.total ? ab.vencido_valor / ab.total * 100 : 0;
   return `<div class="kpis">
     ${kpi(`Produção em ${esc(m.rotulo)}`, brlc(k.receita), { destaque: 1, titulo: brl(k.receita), comp: compProducao, sub: subProducao })}
-    ${!ab.tem_saldo ? kpi('Faturas a vencer (hoje)', brlc(ab.a_vencer_valor), { titulo: brl(ab.a_vencer_valor), comp: `Vencido: ${VAZIO}`, sub: `${num(ab.a_vencer_qtd)} fatura(s) · o vencido aguarda a coluna <b>A Receber</b> no relatório Faturas Não Baixadas do Klingo` })
+    ${kpi('Faturado por emissão · Klingo', m.emitidas_klingo ? brl(m.emitidas_klingo.valor) : VAZIO, {
+      sub: m.emitidas_klingo ? `${num(m.emitidas_klingo.qtd)} faturas ativas · data de emissão · relatório #13355` : 'Emissão, status ou valor sem cobertura válida no relatório #13355.' })}
+    ${!ab.tem_saldo ? kpi('Faturas em aberto (hoje)', VAZIO, { sub: 'Saldo não validado: a coluna A Receber não está disponível, completa e atualizada no relatório #13328. Consulte Faturas no Klingo.' })
     : kpi('Faturas em aberto (hoje)', brlc(ab.total), { titulo: brl(ab.total), comp: ab.vencido_valor ? `<span class="delta desce">${brlc(ab.vencido_valor)} vencido</span> (${pct(vencPct, 0)} do total)` : '<span class="delta sobe">Nada vencido</span>', sub: `${num(ab.qtd)} fatura(s)${ab.vencido_qtd ? ` · ${num(ab.vencido_qtd)} vencida(s)` : ''}` })}
     ${ae ? kpi('Faturas a enviar (hoje)', brlc(ae.valor), { titulo: brl(ae.valor), comp: ae.acima_atencao.qtd ? `<span class="delta desce">${num(ae.acima_atencao.qtd)} esperando há mais de ${ae.limite_atencao} dias</span>` : `<span class="delta sobe">Nenhuma esperando há mais de ${ae.limite_atencao} dias</span>`, sub: `${num(ae.qtd)} fatura(s) emitidas e não enviadas` }) : ''}
-    ${fr.tem && fr.produzido ? kpi('Produzido ainda sem fatura', brlc(fr.falta), { titulo: brl(fr.falta), comp: `<b>${pct(fr.pct_falta, 0)}</b> dos ${brlc(fr.produzido)} produzidos`, sub: `convênios em ${esc(fr.rotulo)}` }) : ''}
+    ${fr.tem && fr.produzido ? kpi('Diferença entre produzido e faturado', brlc(fr.falta), { titulo: brl(fr.falta), comp: `<b>${pct(fr.pct_falta, 0)}</b> dos ${brlc(fr.produzido)} produzidos`, sub: `Estimativa de convênios em ${esc(fr.rotulo)}; não é o total das guias com status A Faturar (AF).` }) : ''}
     ${kpi('Recebido dos convênios', pct(rec), { comp: `de ${brlc(k.ref_prod)} produzidos em ${esc(k.ref_rotulo)}` })}
     ${kpi('Particular na produção', pct(k.particular_pct, 0), { comp: comp(dPart, 'contra ' + antes, { unidade: 'pp' }), sub: `${brlc(k.particular)} · convênios ${pct(k.particular_pct == null ? null : 100 - k.particular_pct, 0)}` })}
     ${kpi('Procedimentos realizados', num(k.procedimentos), { comp: comp(dTicket, 'no ticket médio contra ' + antes), sub: `Ticket médio <b>${k.ticket == null ? '—' : brl(k.ticket)}</b> · ${num(k.pacientes)} pacientes${k.pacientes_por_nome ? ' (contados pelo nome: o relatório não traz o Id)' : ''}` })}
@@ -165,13 +167,14 @@ function conveniosCard(m) {
   const t = f => soma(m.convenios, x => x[f] || 0);
   const linhas = m.convenios.slice(0, 5).map(c => [esc(bonito(c.nome)), brlc(c.produzido), c.vencido ? `<b class="ruim">${brlc(c.vencido)}</b>` : VAZIO]);
   const cols = [{ t: 'Convênio' }, { t: 'Produzido', n: 1 }, { t: 'Vencido', n: 1 }];
-  return card('Convênios', tabela(cols, linhas, ['Total', brlc(t('produzido')), brlc(t('vencido'))]), { classe: 'c-conv', d: 'conv', dica: m.convenios.length > 5 ? `5 de ${m.convenios.length}` : '' });
+  return card('Convênios', tabela(cols, linhas, ['Total', brlc(t('produzido')), D.aberto.tem_saldo ? brlc(t('vencido')) : VAZIO]), { classe: 'c-conv', d: 'conv', dica: m.convenios.length > 5 ? `5 de ${m.convenios.length}` : '' });
 }
 
 function posicaoCard() {
   const ab = D.aberto, fg = D.faturas, a = fg.tem ? fg.a_enviar : null;
   const faixas = (lista, comTip) => barras(lista.map(f => ({ rotulo: f.rotulo, valor: f.valor, texto: brlc(f.valor), extra: f.qtd + ' fat.', cor: f.cor, tip: `${f.rotulo}${comTip}\n${brl(f.valor)} em ${f.qtd} fatura(s)` })), '', '32%', { porPagina: 4 });
   const partes = [];
+  if (!ab.tem_saldo) partes.push(sem('Saldo em aberto indisponível na fonte. Consulte Faturas no Klingo.'));
   if (ab.qtd) partes.push(`<h3 class="sub-tit">${ab.tem_saldo ? 'Em aberto' : 'A vencer'}, por vencimento</h3>${faixas(ab.faixas, '')}`);
   if (a && a.qtd) partes.push(`<h3 class="sub-tit">A enviar, há quanto tempo</h3>${faixas(a.faixas, ' desde a emissão')}`);
   return card('Faturas em aberto', partes.length ? partes.join('') : sem('Nenhuma fatura em aberto ou esperando envio.'), { classe: 'c-posicao', d: 'posicao', dica: 'hoje' });
@@ -277,7 +280,7 @@ function detalhes(m) {
     const linhas = m.convenios.map(c => [esc(bonito(c.nome)), c.guias == null ? VAZIO : num(c.guias), brl(c.produzido), pct(c.pct), brlOu(c.recebido), brlOu(c.glosa), brlOu(c.saldo), brlOu(c.aberto), c.vencido ? `<b>${brl(c.vencido)}</b>` : VAZIO]);
     const cols = [{ t: 'Convênio' }, { t: 'Guias', n: 1 }, { t: 'Produzido', n: 1 }, { t: '% do total', n: 1 }, { t: 'Recebido', n: 1 }, { t: 'Glosa', n: 1 }, { t: 'A receber (saldo)', n: 1 }, { t: 'Faturas em aberto', n: 1 }, { t: 'Vencido', n: 1 }];
     itens.push(ac('conv')('Convênios: do produzido ao recebido', `<p class="nota">Ordenado pelo que foi produzido em ${esc(m.rotulo)}. “Faturas em aberto” e “Vencido” mostram a posição de hoje, de todos os meses.</p>` +
-      tabela(cols, linhas, ['Total', m.convenios.some(c => c.guias != null) ? num(t('guias')) : VAZIO, brl(t('produzido')), '100%', brl(t('recebido')), brl(t('glosa')), (m.convenios.some(c => c.saldo != null) ? brl(t('saldo')) : VAZIO), brl(t('aberto')), brl(t('vencido'))]), { dica: `${m.convenios.length} convênios` }));
+      tabela(cols, linhas, ['Total', m.convenios.some(c => c.guias != null) ? num(t('guias')) : VAZIO, brl(t('produzido')), '100%', brl(t('recebido')), brl(t('glosa')), (m.convenios.some(c => c.saldo != null) ? brl(t('saldo')) : VAZIO), D.aberto.tem_saldo ? brl(t('aberto')) : VAZIO, D.aberto.tem_saldo ? brl(t('vencido')) : VAZIO]), { dica: `${m.convenios.length} convênios` }));
   }
   const f = m.funil_ref;
   if (f && f.tem && f.produzido) {

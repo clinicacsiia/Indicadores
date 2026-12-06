@@ -36,7 +36,7 @@ __CSS__
         <li><b>Mês de vencimento:</b> os números do mês somam o que <b>vence</b> naquele mês (dinheiro que sai ou entra no caixa), e não o que foi lançado nele. Os lançamentos vêm do relatório de Lançamentos Financeiros.</li>
         <li><b>Pago ou sem baixa:</b> uma despesa conta como <b>paga</b> quando o lançamento tem uma <b>Conta</b> (banco ou caixa) preenchida. Sem Conta = sem baixa. Se a clínica dá baixa de outro jeito, esse critério precisa ser ajustado.</li>
         <li><b>A pagar</b> é a soma das <b>despesas</b> que vencem no mês, pagas ou não. O detalhe delas (categoria, fornecedor, líquido, repasse médico) está no painel <b>Despesas</b>, que usa o mesmo mês de vencimento. O <b>Faturamento</b> usa o mês de competência (quando o atendimento foi feito).</li>
-        <li><b>A receber:</b> soma as receitas já lançadas com vencimento no mês (cartão em parcelas, Pix, dinheiro) com as faturas de convênio ainda não baixadas que vencem no mês (relatório de Faturas em Aberto, do painel de Faturamento). Vendas futuras não entram.</li>
+        <li><b>Previsão combinada:</b> agrega receitas lançadas e saldo de faturas por vencimento. Não é o saldo da aba Faturas nem o filtro Em Aberto da aba Lançamento. Sem saldo detalhado por fatura, a previsão fica indisponível.</li>
         <li><b>Taxa de cartão:</b> vem do relatório de Recebimento Particular (recebimento particular com taxa e líquido), pelo mês do atendimento.</li>
         <li><b>Créditos de convênio:</b> relatório de Créditos de Convênio, pela data do recebimento.</li>
         <li><b>Comparação com o mês anterior:</b> compara o total que vence em cada mês. Para a despesa e para a taxa de cartão, menos é melhor (seta verde quando cai). Os meses futuros mostram só o que já foi lançado.</li>
@@ -62,6 +62,7 @@ const CHAVES = chavesMeses(D);
 $('sub').textContent = `Fonte: relatórios de Lançamentos Financeiros, Recebimento Particular e Créditos de Convênio do Klingo · dados de ${D.dados_em}`;
 
 // ====================== RESUMO ======================
+const dinheiroValidado = (v, curto = false) => v == null ? "—" : (curto ? brlc(v) : brl(v));
 function kpisHtml(m, prev) {
   const p = m.pagar, pagoPct = p.total ? p.pago / p.total * 100 : 0, v = D.vencidas, pt = m.particular;
   const contra = prev ? 'contra ' + prev.rotulo : '';
@@ -73,10 +74,14 @@ function kpisHtml(m, prev) {
       comp: comp(prev ? varPct(p.total, prev.pagar.total) : null, contra, { inverso: true, vazio: 'Sem mês anterior para comparar.' }),
       sub: `Pago <b>${brlc(p.pago)}</b> (${pct(pagoPct, 0)}) · falta pagar <b>${brlc(p.aberto)}</b> em ${num(p.qtd_aberto)} de ${num(p.qtd)} conta(s)` +
         empilhada([{ rotulo: 'Pago', valor: p.pago, cor: 'var(--neutro)' }, { rotulo: 'Falta pagar', valor: p.aberto, cor: 'var(--neutro-3)' }], brlc) })}
-    ${kpi(`A receber em ${esc(m.rotulo)}`, brlc(m.receber.total), { titulo: brl(m.receber.total), comp: comp(prev ? varPct(m.receber.total, prev.receber.total) : null, contra),
-      sub: `<b>${brlc(m.receber.lancadas)}</b> lançados (${num(m.receber.qtd)}) + <b>${brlc(m.receber.convenios)}</b> em faturas de convênio (${num(m.receber.qtd_convenios)})` })}
-    ${kpi(m.periodo ? 'Saldo previsto do período' : 'Saldo previsto do mês', brlc(m.saldo), { titulo: brl(m.saldo), classe: m.saldo < 0 ? 'ruim' : '',
-      comp: m.saldo >= 0 ? `<span class="delta sobe">▲ Receber maior que pagar</span>` : `<span class="delta desce">▼ Pagar maior que receber</span>`,
+    ${kpi(`Previsão combinada em ${esc(m.rotulo)}`, dinheiroValidado(m.receber.total, true), {
+      titulo: dinheiroValidado(m.receber.total),
+      sub: m.receber.total == null ? 'Indisponível: o relatório #13328 não tem saldo por fatura completo e atualizado.'
+        : `${brlc(m.receber.lancadas)} de receitas lançadas + ${brlc(m.receber.convenios)} de saldo de faturas; não replica a tela de Lançamento.` })}
+    ${kpi('Receitas lançadas · #798', brlc(m.receber.lancadas), { titulo: brl(m.receber.lancadas),
+      sub: `${num(m.receber.qtd)} lançamentos por vencimento, com e sem baixa. Não é o saldo em aberto.` })}
+    ${kpi(m.periodo ? 'Saldo previsto do período' : 'Saldo previsto do mês', dinheiroValidado(m.saldo, true), { titulo: dinheiroValidado(m.saldo), classe: m.saldo < 0 ? 'ruim' : '',
+      comp: m.saldo == null ? 'Saldo não validado' : m.saldo >= 0 ? `<span class="delta sobe">▲ Receber maior que pagar</span>` : `<span class="delta desce">▼ Pagar maior que receber</span>`,
       sub: (dSaldo != null ? comp(dSaldo, contra, { fmt: brlc }) + '<br>' : '') + 'A receber menos a pagar. Não conta o que ainda será vendido.' + (m.saldo < 0 ? ' <b>O motivo está explicado logo abaixo.</b>' : '') })}
     ${kpi('Contas vencidas sem baixa', brlc(v.valor), { titulo: brl(v.valor), comp: v.qtd ? `<span class="delta desce">${num(v.qtd)} conta(s) em atraso</span>` : '<span class="delta sobe">Nenhuma em atraso</span>', sub: 'Todas as datas até hoje' })}
     ${kpi('Taxa de cartão', pct(pt.taxa_cartao_pct, 2), { comp: comp(dTaxa, contra, { inverso: true, unidade: 'pp', d: 2 }), sub: `${brl(pt.taxa_cartao)} sobre ${brl(pt.bruto_cartao)} vendidos em ${esc(m.rotulo)}` })}
@@ -107,11 +112,11 @@ function fluxoHtml() {
   const f = D.fluxo; if (!f || !f.length) return '';
   const rot = x => `${x.rotulo.split('/')[0].slice(0, 3)}/${x.ym.slice(2, 4)}`;
   const tipX = i => { const x = f[i];
-    return `${x.rotulo}\nA pagar: ${brl(x.pagar)} (sem baixa: ${brl(x.pagar_aberto)})\nA receber: ${brl(x.receber)}\n  lançadas: ${brl(x.lancadas)}\n  faturas de convênio: ${brl(x.convenios)}\nSaldo: ${brl(x.saldo)}`; };
+    return `${x.rotulo}\nA pagar: ${brl(x.pagar)} (sem baixa: ${brl(x.pagar_aberto)})\nA receber: ${dinheiroValidado(x.receber)}\n  lançadas: ${brl(x.lancadas)}\n  faturas de convênio: ${dinheiroValidado(x.convenios)}\nSaldo: ${dinheiroValidado(x.saldo)}`; };
   const g = linhas({ mr: 92, fmt: brlc, rotulosEm: f.length <= 9 ? 'todos' : undefined, aria: 'Despesas a pagar e receitas a receber por mês de vencimento', xRot: f.map((x, i) => ({ x: i, t: rot(x) })), tipX,
     series: [
       { nome: 'A pagar', cor: 'var(--neutro)', rotuloEmbaixo: true, pontos: f.map((x, i) => ({ x: i, y: x.pagar })) },
-      { nome: 'A receber', cor: 'var(--accent)', principal: true, pontos: f.map((x, i) => ({ x: i, y: x.receber })) }] });
+      ...(f.some(x => x.receber != null) ? [{ nome: 'Previsão combinada', cor: 'var(--accent)', principal: true, pontos: f.map((x, i) => ({ x: i, y: x.receber })) }] : [])] });
   return `<section><h2>Fluxo dos próximos meses</h2>
     <p class="nota">O que vence em cada mês. As despesas incluem contratos e parcelas já lançados; as receitas incluem só o que já foi vendido (parcelas de cartão) e as faturas de convênio já emitidas, então os meses mais distantes tendem a mostrar mais a pagar do que a receber.</p>${g}</section>`;
 }
@@ -125,7 +130,7 @@ function composicaoGraf(m) {
     <div><h2>Para onde vai o dinheiro</h2><p class="nota">Despesas com vencimento em ${esc(m.rotulo)}, por categoria (acima) e por empresa (abaixo). Mais detalhes no painel Despesas.</p>
       ${barras(mk(m.despesas_categoria), 'Nenhuma despesa vence neste mês.', '40%')}<div style="height:18px"></div>${barras(mk(m.despesas_empresa), '', '40%')}</div>
     <div><h2>De onde vem</h2><p class="nota">A receber em ${esc(m.rotulo)}: origem (acima) e forma de pagamento das receitas lançadas (abaixo).</p>
-      ${donut([{ rotulo: 'Receitas lançadas (particular)', valor: rec.lancadas }, { rotulo: 'Faturas de convênio em aberto', valor: rec.convenios }], { fmt: brlc, vazio: 'Nada a receber neste mês.', centro: { num: rotEixo(rec.total), rot: 'R$ a receber' } })}
+      ${rec.total == null ? '<p class="nota">Saldo das faturas indisponível; abaixo, apenas as receitas lançadas.</p>' : donut([{ rotulo: 'Receitas lançadas', valor: rec.lancadas }, { rotulo: 'Faturas de convênio em aberto', valor: rec.convenios }], { fmt: brlc, vazio: 'Nenhuma receita ou fatura neste mês.', centro: { num: rotEixo(rec.total), rot: 'Previsão combinada' } })}
       <div style="height:14px"></div>${donut(formas, { fmt: brlc, vazio: 'Nenhuma receita lançada vence neste mês.' })}</div></section>`;
 }
 function vencidasGraf() {
@@ -150,7 +155,7 @@ function detalhes(m) {
   const it = [];
   const f = D.fluxo;
   if (f && f.length) it.push(acordeao('Fluxo por mês', tabela([{ t: 'Mês' }, { t: 'A pagar', n: 1 }, { t: 'Desse total, sem baixa', n: 1 }, { t: 'Receitas lançadas', n: 1 }, { t: 'Faturas de convênio', n: 1 }, { t: 'Saldo', n: 1 }],
-    f.map(x => [esc(x.rotulo), brl(x.pagar), brl(x.pagar_aberto), brl(x.lancadas), brl(x.convenios), brl(x.saldo)])), { dica: `${f.length} meses` }));
+    f.map(x => [esc(x.rotulo), brl(x.pagar), brl(x.pagar_aberto), brl(x.lancadas), dinheiroValidado(x.convenios), dinheiroValidado(x.saldo)])), { dica: `${f.length} meses` }));
   const v = D.vencidas;
   if (v && v.qtd) it.push(acordeao(`Contas vencidas: as ${v.lista.length} maiores`, listaContas(v.lista, true), { dica: `${num(v.qtd)} contas · ${brlc(v.valor)}` }));
   const p = D.proximos;

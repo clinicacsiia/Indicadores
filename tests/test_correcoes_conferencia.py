@@ -1,7 +1,7 @@
 """Correcoes da conferencia painel x Klingo (dez/2026).
 
 - #13329 Controle por Convenio no formato novo (uma linha por paciente, sem Qtd. Guias): o painel soma por convenio.
-- Faturas em aberto: sem a coluna "A Receber" no #13328 o vencido nao entra (o relatorio inclui faturas ja recebidas pelo valor bruto).
+- Faturas em aberto: sem a coluna "A Receber" no #13328 nenhum saldo é publicado (o relatorio inclui faturas ja recebidas pelo valor bruto).
 - Despesas: o Repasse medico usa a Receita Produzida do Faturamento (uma copia so).
 """
 import os
@@ -14,10 +14,11 @@ from unittest import mock
 import pandas as pd
 
 RAIZ = Path(__file__).resolve().parent.parent
-for pasta in ("", "Faturamento", "Despesas", "Acompanhamento de META"):
+for pasta in ("", "Faturamento", "Financeiro", "Despesas", "Acompanhamento de META"):
     sys.path.insert(0, str(RAIZ / pasta) if pasta else str(RAIZ))
 
 import gerar_faturamento as gf  # noqa: E402
+import gerar_financeiro as gfin  # noqa: E402
 import klingo_relatorios as k  # noqa: E402
 
 HOJE = date(2026, 12, 2)
@@ -78,13 +79,13 @@ def aberto(com_saldo: bool) -> pd.DataFrame:
 
 
 class FaturasEmAbertoTest(unittest.TestCase):
-    def test_sem_a_receber_o_vencido_nao_e_somado(self):
+    def test_sem_a_receber_o_bruto_nunca_e_somado(self):
         a = gf.montar_aberto(aberto(False), HOJE)
         self.assertFalse(a["tem_saldo"])
         self.assertEqual(a["vencido_qtd"], 0)
         self.assertEqual(a["vencido_valor"], 0.0)
-        self.assertEqual(a["a_vencer_valor"], 300.0)   # o que ainda vai vencer bate com o Klingo e continua
-        self.assertEqual(a["total"], 300.0)
+        self.assertEqual(a["a_vencer_valor"], 0.0)
+        self.assertEqual(a["total"], 0.0)
 
     def test_com_a_receber_soma_o_saldo(self):
         a = gf.montar_aberto(aberto(True), HOJE)
@@ -96,6 +97,51 @@ class FaturasEmAbertoTest(unittest.TestCase):
     def test_sem_nenhuma_fatura_a_vencer_nao_quebra(self):
         a = gf.montar_aberto(aberto(False).iloc[:2], HOJE)
         self.assertEqual(a["qtd"], 0)
+
+
+    def test_saldo_parcial_do_relatorio_nao_publica_subtotal(self):
+        dados = aberto(True)
+        dados.loc[1, "A Receber"] = None
+        a = gf.montar_aberto(dados, HOJE)
+        self.assertFalse(a["tem_saldo"])
+        self.assertEqual(a["qtd"], 0)
+
+    def test_financeiro_distingue_saldo_indisponivel_de_zero(self):
+        ym = "2026-12"
+        desp = pd.DataFrame({"_ym": [ym], "Valor": [30.]})
+        rec = pd.DataFrame({"_ym": [ym], "Valor": [20.]})
+        x = gfin.totais_do_mes(ym, desp, rec, gfin.faturas_convenio_por_mes(None))
+        self.assertEqual(x["lancadas"], 20.)
+        self.assertIsNone(x["receber"])
+        self.assertIsNone(x["saldo"])
+        self.assertEqual(gfin.totais_do_mes(ym, desp, rec, {})["saldo"], -10.)
+
+
+class FaturasPorEmissaoTest(unittest.TestCase):
+    def setUp(self):
+        self.periodo = gf.pc.Periodo("2026-12", "2026-12")
+        self.faturas = pd.DataFrame({
+            k.COL_MES: ["2026-12"] * 4,
+            "Fatura - Id": ["10", "11", "12", "13"],
+            "Fatura - Data de Emissão": pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-02", "2026-12-03"]),
+            "Fatura - Data Inicial": pd.to_datetime(["2026-11-01"] * 4),
+            "Fatura - Status": ["A Enviar", "Aguardando Protocolo", "Cancelada", "Enviada"],
+            "Fatura - Valor": [1.23, 4.56, None, 999.99],
+        })
+
+    def test_data_de_emissao_status_ativos_e_corte_hoje(self):
+        self.assertEqual(gf.faturas_por_emissao(self.faturas, self.periodo, HOJE), {"valor": 5.79, "qtd": 2})
+        dia = gf.pc.Periodo("2026-12-02", "2026-12-02")
+        self.assertEqual(gf.faturas_por_emissao(self.faturas, dia, HOJE), {"valor": 4.56, "qtd": 1})
+
+    def test_fatura_incompleta_ou_duplicada_nao_vira_total(self):
+        for col, valor in (("Fatura - Valor", None), ("Fatura - Id", "11"), ("Fatura - Status", "Status inesperado")):
+            with self.subTest(col=col):
+                dados = self.faturas.copy()
+                dados.loc[0, col] = valor
+                self.assertIsNone(gf.faturas_por_emissao(dados, self.periodo, HOJE))
+        sem_novembro = gf.pc.Periodo("2026-11", "2026-12")
+        self.assertIsNone(gf.faturas_por_emissao(self.faturas, sem_novembro, HOJE))
 
 
 class DespesasUsaProducaoDoFaturamentoTest(unittest.TestCase):
