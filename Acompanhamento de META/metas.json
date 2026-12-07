@@ -60,6 +60,22 @@
       "csi1/ecocardiogramas": 50,
       "pediatria/consultas_pediatricas": 700,
       "pediatria/eeg": 40
+    },
+    "2026-12": {
+      "csi2/ressonancias": 1000,
+      "csi2/tomografias": 200,
+      "csi1/densitometria": 500,
+      "csi1/mamografias": 450,
+      "csi1/histerossalpingografia": 110,
+      "csi1/endometriose": 600,
+      "csi1/ultrassons": 1700,
+      "csi1/ecg": 50,
+      "csi1/consultas_gineco": 400,
+      "csi1/preventivo": 100,
+      "csi1/contrastados": 100,
+      "csi1/ecocardiogramas": 50,
+      "pediatria/consultas_pediatricas": 700,
+      "pediatria/eeg": 40
     }
   }
 }
