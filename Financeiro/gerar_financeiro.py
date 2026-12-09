@@ -74,24 +74,23 @@ def faixas_vencidas(d: pd.DataFrame, hoje: date) -> list[dict]:
 def faturas_em_aberto() -> pd.DataFrame | None:
     """Faturas de convenio ainda nao baixadas, com vencimento (vem do painel de Faturamento, se ele ja foi baixado).
 
-    So as que da para somar com certeza (gerar_faturamento.aberto_confiavel): o relatorio traz o valor bruto e inclui faturas ja recebidas
-    e nao baixadas, entao, sem a coluna "A Receber", as vencidas ficam de fora do "a receber" e so entram as que ainda vao vencer."""
+    Sem saldo explícito e completo, devolve None (indisponível), não uma tabela vazia (zero)."""
     try:
         ab = k.carregar(PASTA.parent / "Faturamento")["Faturas em Aberto"]
         pasta_fat = str(PASTA.parent / "Faturamento")
         if pasta_fat not in sys.path:
             sys.path.insert(0, pasta_fat)
         import gerar_faturamento as gfat  # noqa: E402
-        ab, _ = gfat.aberto_confiavel(ab, date.today())
-        return ab[ab["Vencimento"].notna()]
+        ab, completo = gfat.aberto_confiavel(ab, date.today())
+        return ab[ab["Vencimento"].notna()] if completo else None
     except Exception:
         return None
 
 
-def faturas_convenio_por_mes(ab: pd.DataFrame | None) -> dict[str, dict]:
+def faturas_convenio_por_mes(ab: pd.DataFrame | None) -> dict[str, dict] | None:
     """Faturas em aberto somadas por mes de vencimento."""
     if ab is None:
-        return {}
+        return None
     return {ym: {"valor": float(g["Valor Bruto"].fillna(0).sum()), "qtd": int(len(g))}
             for ym, g in ab.groupby(ym_de(ab["Vencimento"]))}
 
@@ -119,14 +118,17 @@ def convenio_a_faturar(ym: str) -> dict | None:
         return None
 
 
-def totais_do_mes(ym: str, desp: pd.DataFrame, rec: pd.DataFrame, conv: dict) -> dict:
+def totais_do_mes(ym: str, desp: pd.DataFrame, rec: pd.DataFrame, conv: dict | None) -> dict:
     """A pagar, a receber e saldo de um mes (por vencimento), na mesma conta do cartao 'Saldo previsto do mes'."""
     d, r = desp[desp["_ym"] == ym], rec[rec["_ym"] == ym]
-    lancadas, convenios, pagar = float(r["Valor"].sum()), conv.get(ym, {"valor": 0.0})["valor"], float(d["Valor"].sum())
-    return {"rotulo": pc.rotulo_mes(ym), "pagar": pagar, "lancadas": lancadas, "convenios": convenios, "receber": lancadas + convenios, "saldo": lancadas + convenios - pagar}
+    lancadas, pagar = float(r["Valor"].sum()), float(d["Valor"].sum())
+    convenios = conv.get(ym, {"valor": 0.0})["valor"] if conv is not None else None
+    receber = lancadas + convenios if convenios is not None else None
+    return {"rotulo": pc.rotulo_mes(ym), "pagar": pagar, "lancadas": lancadas, "convenios": convenios,
+            "receber": receber, "saldo": receber - pagar if receber is not None else None}
 
 
-def montar_mes(ym: str, desp: pd.DataFrame, rec: pd.DataFrame, part: pd.DataFrame, hoje: date, conv: dict, a_faturar: dict | None = None,
+def montar_mes(ym: str, desp: pd.DataFrame, rec: pd.DataFrame, part: pd.DataFrame, hoje: date, conv: dict | None, a_faturar: dict | None = None,
                per: pc.Periodo | None = None) -> dict:
     """Um mes, ou (per) um periodo de varios meses ja reagrupado (ver montar_periodo): "ym" e o ultimo mes do periodo."""
     rot = per.rotulo if per else pc.rotulo_mes(ym)
@@ -134,13 +136,13 @@ def montar_mes(ym: str, desp: pd.DataFrame, rec: pd.DataFrame, part: pd.DataFram
     r = rec[rec["_ym"] == ym]
     pago = d[d["_pago"]]
     aberto = d[~d["_pago"]]
-    cv = conv.get(ym, {"valor": 0.0, "qtd": 0})
+    cv = conv.get(ym, {"valor": 0.0, "qtd": 0}) if conv is not None else {"valor": None, "qtd": None}
     a_pagar, lancadas = float(d["Valor"].sum()), float(r["Valor"].sum())
-    a_receber = lancadas + cv["valor"]
+    a_receber = lancadas + cv["valor"] if cv["valor"] is not None else None
     fechado = per.fechado(hoje) if per else date(int(ym[:4]), int(ym[5:]), 1) < date(hoje.year, hoje.month, 1)
 
     pm = part[part["_ym_atend"] == ym]
-    cartao = pm[pm["Tipo de Pagamento"].map(gd.norm).str.contains("CARTAO", na=False)]
+    cartao = pm[pm["Tipo de Pagamento"].map(gd.norm).astype("string").str.contains("CARTAO", na=False)]
     por_tipo = []
     for nome, g in pm.groupby("Tipo de Pagamento", dropna=False):
         bruto, taxa = float(g["Valor Bruto"].sum()), float(g["Taxa"].sum())
@@ -151,7 +153,7 @@ def montar_mes(ym: str, desp: pd.DataFrame, rec: pd.DataFrame, part: pd.DataFram
 
     cats = pc.agrupar(d, "Categoria", "Valor", top=10, outros="Demais categorias")
     alertas = []
-    if not fechado and a_pagar > a_receber:
+    if a_receber is not None and not fechado and a_pagar > a_receber:
         alertas.append({"nivel": "atencao", "titulo": "Mais a pagar do que a receber no mês", "itens": itens_despesas(aberto, hoje, vencidas=True),
                         "texto": f"Em {rot} vencem <b>{brl(a_pagar)}</b> em despesas e há <b>{brl(a_receber)}</b> previstos a receber "
                                  f"({brl(lancadas)} lançados + {brl(cv['valor'])} em faturas de convênio), uma diferença de <b>{brl(a_pagar - a_receber)}</b>. "
@@ -166,7 +168,7 @@ def montar_mes(ym: str, desp: pd.DataFrame, rec: pd.DataFrame, part: pd.DataFram
 
     # por que o saldo esta negativo: o cartao so mostra a conta (a receber - a pagar), aqui vao os motivos
     motivos = None
-    if a_receber < a_pagar:
+    if a_receber is not None and a_receber < a_pagar:
         top = [x for x in cats if not x["nome"].startswith("Demais")][:3]
         prox = totais_do_mes(k.mes_mais(ym, 1), desp, rec, conv) if not per else {"pagar": 0, "receber": 0}   # o mes seguinte a um periodo nao esta nas tabelas reagrupadas
         motivos = {"falta": a_pagar - a_receber, "top": top, "maior_cobre": bool(top) and top[0]["valor"] >= a_pagar - a_receber,
@@ -176,7 +178,7 @@ def montar_mes(ym: str, desp: pd.DataFrame, rec: pd.DataFrame, part: pd.DataFram
         "pagar": {"total": a_pagar, "pago": float(pago["Valor"].sum()), "aberto": float(aberto["Valor"].sum()),
                   "qtd": int(len(d)), "qtd_aberto": int(len(aberto))},
         "receber": {"total": a_receber, "lancadas": lancadas, "qtd": int(len(r)), "convenios": cv["valor"], "qtd_convenios": cv["qtd"]},
-        "saldo": a_receber - a_pagar,
+        "saldo": a_receber - a_pagar if a_receber is not None else None,
         "formas": pc.agrupar(r.assign(F=r["Forma de Pagamento"].fillna("(sem forma)")), "F", "Valor"),
         "despesas_categoria": cats, "despesas_empresa": pc.agrupar(d.assign(E=d["Empresa"].map(pc.nome_curto_unidade)), "E", "Valor"),
         "particular": {"bruto": float(pm["Valor Bruto"].sum()), "taxa": float(pm["Taxa"].sum()), "liquido": float(pm["Valor Líquido"].sum()),
@@ -193,7 +195,7 @@ def montar_periodo(per: pc.Periodo, desp, rec, part, hoje, conv, a_faturar, ab=N
         if p.exato:
             return faturas_convenio_no_periodo(ab, p)
         return {"valor": sum(conv.get(m, {}).get("valor", 0.0) for m in p.yms), "qtd": sum(conv.get(m, {}).get("qtd", 0) for m in p.yms)}
-    conv2 = {per.fim: faturas(per), k.mes_mais(per.fim, -1): faturas(per.anterior)}
+    conv2 = {per.fim: faturas(per), k.mes_mais(per.fim, -1): faturas(per.anterior)} if conv is not None else None
     return montar_mes(per.fim, pc.reagrupar(desp, "_ym", per, datacol="Vencimento"), pc.reagrupar(rec, "_ym", per, datacol="Vencimento"),
                       pc.reagrupar(part, "_ym_atend", per, datacol="Data do Atendimento"), hoje, conv2, a_faturar, per=per)
 
@@ -252,6 +254,11 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
         part["_ym_atend"] = ym_de(part["Data do Atendimento"])
         ab_conv = faturas_em_aberto()
         conv = faturas_convenio_por_mes(ab_conv)
+        if conv is None:
+            atencao.append({"nivel": "critico", "titulo": "Saldo de faturas: fonte sem valor a receber",
+                            "texto": "O relatório #13328 não tem saldo por fatura completo e atualizado. "
+                                     "O total combinado e o saldo previsto ficam indisponíveis; "
+                                     "o bruto da fatura não substitui o saldo do Klingo."})
         a_faturar = convenio_a_faturar(k.mes_mais(ym_hoje, -1))   # produzido do ultimo mes fechado que ainda nao virou fatura (nao esta no "a receber")
         for ym in k.meses_entre(defn["primeiro_mes"], ym_hoje):
             meses[ym] = montar_mes(ym, desp, rec, part, hoje, conv, a_faturar)
@@ -314,11 +321,9 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
         # ---- fluxo dos proximos meses (por vencimento)
         fluxo = []
         for ym in k.meses_entre(ym_hoje, k.mes_mais(ym_hoje, MESES_A_FRENTE)):
-            d, r = desp[desp["_ym"] == ym], rec[rec["_ym"] == ym]
-            lanc_v, conv_v = float(r["Valor"].sum()), conv.get(ym, {}).get("valor", 0.0)
-            fluxo.append({"ym": ym, "rotulo": pc.rotulo_mes(ym), "pagar": float(d["Valor"].sum()), "pagar_aberto": float(d.loc[~d["_pago"], "Valor"].sum()),
-                          "lancadas": lanc_v, "convenios": conv_v, "receber": lanc_v + conv_v,
-                          "saldo": lanc_v + conv_v - float(d["Valor"].sum())})
+            d = desp[desp["_ym"] == ym]
+            totais = totais_do_mes(ym, desp, rec, conv)
+            fluxo.append({"ym": ym, **totais, "pagar_aberto": float(d.loc[~d["_pago"], "Valor"].sum())})
         extras["fluxo"] = fluxo
         extras["creditos"] = [{"data": r["Data do Recebimento"], "convenio": r["Convênio"], "recebido": r["Valor Recebido"],
                                "impostos": r["Total de Impostos"], "liquido": r["Valor Líquido"], "glosa": r["Glosa (calculada)"]}

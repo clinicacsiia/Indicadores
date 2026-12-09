@@ -9,7 +9,7 @@ A lista completa de colunas de cada relatório está em `*/relatorios.json`; o q
 |---|---|---|---|
 | Faturamento | #26 | Receita Produzida | O que foi realizado (procedimento, médico, paciente pelo **nome**, operadora, valor), pela data do atendimento. Também é a produção do Repasse médico no Despesas. |
 | Faturamento | #13329 | Controle por Convênio | Produzido, recebido e glosa por convênio. Desde nov/2026 o Klingo manda uma linha por guia/paciente; a cópia soma por convênio (`agregar_por`). O "A Receber (Saldo)" do relatório não é usado (vem negativo); o saldo é Produzido − Recebido − Glosa Acatada. |
-| Faturamento | #13328 | Faturas em Aberto | Faturas não baixadas, por vencimento. **Não traz o saldo (A Receber)**: inclui faturas já recebidas pelo valor bruto. Por isso o "vencido" está oculto até o relatório ganhar essa coluna. |
+| Faturamento | #13328 | Faturas em Aberto | Faturas não baixadas, por vencimento. **Não traz o saldo (A Receber)**: inclui faturas já recebidas pelo valor bruto. Sem a coluna A Receber completa, o painel não publica saldo vencido nem a vencer. |
 | Faturamento | #13355 | Faturas Emitidas | Cada fatura emitida, com status (a enviar, enviada...). |
 | Financeiro | #798 | Lançamentos | Receitas e despesas lançadas, pelo vencimento. |
 | Financeiro | #13297 | Recebimento Particular | Vendas particulares com taxa e líquido (cartão, Pix, dinheiro), pelo mês do atendimento. |
@@ -33,8 +33,10 @@ A lista completa de colunas de cada relatório está em `*/relatorios.json`; o q
 | Taxa de cartão / vendas particulares | Financeiro | #13297 | atendimento | O que foi **recebido** no caixa, com a taxa da maquininha. |
 | Recebido dos convênios | Faturamento | #13329 | produção (mês do atendimento) | Quanto da produção daquele mês já foi recebido. |
 | Créditos identificados | Financeiro | #13295 | data do crédito | Dinheiro de convênio que **entrou** no mês, de qualquer produção. |
-| Faturas em aberto (hoje) | Faturamento | #13328 | situação de hoje | Retrato de **hoje**, não do mês escolhido. Só o "a vencer" aparece até existir a coluna A Receber. |
-| A receber (mês) | Financeiro | #798 + #13328 | vencimento | Lançamentos do mês mais faturas de convênio **a vencer** no mês. |
+| Faturas em aberto (hoje) | Faturamento | #13328 | situação de hoje | Retrato de **hoje**, não do mês escolhido. Sem a coluna A Receber completa, nenhum bruto é apresentado como saldo. |
+| Faturado por emissão · Klingo | Faturamento | #13355 | emissão | Mesma data e seleção de faturas ativas da tela Faturas. Não confundir com produção ou com o funil por competência. |
+| Previsão combinada | Financeiro | #798 + #13328 | vencimento | Receitas lançadas mais saldo das faturas. Não é o filtro Em Aberto de Lançamento nem o saldo da aba Faturas. Indisponível enquanto faltar saldo por fatura. |
+| Guias A Faturar (AF) | Klingo → Guias | tela operacional | data da guia | O #13374 tem situação, mas não fornece o valor que a tela de Guias soma. A diferença entre produzido e faturado no site não substitui esse número. |
 
 ## Horário
 

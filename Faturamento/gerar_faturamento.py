@@ -106,23 +106,60 @@ def faixa_de_atraso(dias: int) -> tuple[int, str]:
 COR_FAIXA = ["var(--crit)", "var(--crit)", "var(--serious)", "var(--warn)", "var(--s1)", "var(--s1)", "var(--s1)"]
 
 
-COL_SALDO_ABERTO = "A Receber"   # coluna que falta no #13328 (Faturas Nao Baixadas): o saldo de cada fatura, ja descontado o que foi recebido
+COL_SALDO_ABERTO = "A Receber"
+ATIVAS_KLINGO = {"A ENVIAR", "AGUARDANDO PROTOCOLO", "ENVIADA", "MOVIMENTADA"}
+
+
+def faturas_por_emissao(fat: pd.DataFrame, per: pc.Periodo, hoje: date) -> dict | None:
+    """Espelha Faturas > Emissão da Fatura > Todas Ativas; não usa competência."""
+    emissao, status, valor, chave = ("Fatura - Data de Emissão", "Fatura - Status",
+                                     "Fatura - Valor", "Fatura - Id")
+    if not {emissao, status, valor, chave, k.COL_MES}.issubset(fat.columns):
+        return None
+    meses = {mes for mes in per.yms if mes <= hoje.strftime("%Y-%m")}
+    if not meses or not meses.issubset(set(fat[k.COL_MES].dropna())):
+        return None
+    mes_atual = hoje.strftime("%Y-%m")
+    if mes_atual in meses and k.COL_EM in fat:
+        ultima = pd.to_datetime(fat.loc[fat[k.COL_MES] == mes_atual, k.COL_EM], errors="coerce").max()
+        if pd.isna(ultima) or (hoje - ultima.date()).days > DIAS_DADO_VELHO:
+            return None
+    datas = pd.to_datetime(fat[emissao], errors="coerce")
+    if datas[fat[k.COL_MES].isin(meses)].isna().any():
+        return None
+    f = fat[per.dentro(datas) & (datas < pd.Timestamp(hoje) + pd.Timedelta(days=1))].copy()
+    st = f[status].map(norm).astype("string").str.strip().str.removeprefix("FATURA ")
+    if not st.isin(ATIVAS_KLINGO | {"CANCELADA"}).all():
+        return None
+    f = f[st.isin(ATIVAS_KLINGO)].copy()
+    f[valor] = pd.to_numeric(f[valor], errors="coerce")
+    ids = f[chave].astype("string").str.strip()
+    if ids.isna().any() or ids.eq("").any() or ids.duplicated().any() or f[valor].isna().any():
+        return None
+    if f[valor].isin([float("inf"), float("-inf")]).any():
+        return None
+    return {"valor": int((f[valor] * 100).round().sum()) / 100, "qtd": int(len(f))}
 
 
 def aberto_confiavel(ab: pd.DataFrame, hoje: date) -> tuple[pd.DataFrame, bool]:
-    """(faturas em aberto que da para somar, tem_saldo).
-
-    O #13328 so traz o Valor Bruto e lista tambem faturas ja Movimentadas (recebidas, inteira ou parcialmente) e nao baixadas: em
-    dez/2026 o vencido somava R$ 1,13 mi contra R$ 491 mil a receber no Klingo. Sem a coluna "A Receber" no relatorio, o que ja venceu
-    nao tem como ser somado com certeza e fica de fora (aparece como "—"); o que ainda vai vencer bate com o Klingo e continua.
-    Com a coluna, ela passa a ser o valor ("Valor Bruto") de cada fatura e tudo volta."""
+    """Sem saldo por fatura, nenhum bruto pode ser publicado como saldo em aberto."""
     if ab is None or not len(ab):
         return ab, False
     a = ab.copy()
-    if COL_SALDO_ABERTO in a.columns and pd.to_numeric(a[COL_SALDO_ABERTO], errors="coerce").notna().any():
-        a["Valor Bruto"] = pd.to_numeric(a[COL_SALDO_ABERTO], errors="coerce")
-        return a[a["Valor Bruto"].fillna(0) > 0.005], True
-    return a[a["Vencimento"].notna() & (a["Vencimento"].dt.normalize() >= pd.Timestamp(hoje))], False
+    if k.COL_EM in a:
+        atualizado = pd.to_datetime(a[k.COL_EM], errors="coerce")
+        if atualizado.isna().any() or atualizado.dt.date.map(lambda d: (hoje - d).days > DIAS_DADO_VELHO).any():
+            return a.iloc[:0], False
+    if {COL_SALDO_ABERTO, "Vencimento"}.issubset(a.columns):
+        saldo = pd.to_numeric(a[COL_SALDO_ABERTO], errors="coerce")
+        vencimento = pd.to_datetime(a["Vencimento"], errors="coerce")
+        if saldo.notna().all() and not saldo.isin([float("inf"), float("-inf")]).any() and not (
+            (saldo > 0.005) & vencimento.isna()
+        ).any():
+            a["Valor Bruto"] = saldo
+            a["Vencimento"] = vencimento
+            return a[saldo > 0.005], True
+    return a.iloc[:0], False
 
 
 def montar_aberto(ab: pd.DataFrame, hoje: date) -> dict:
@@ -775,6 +812,10 @@ def gerar(de: str | None = None, ate: str | None = None, devolver_html: bool = F
             if per.exato:
                 info["notas"] = ["Controle por Convênio (produzido, recebido e glosa por convênio) e o funil de faturas só existem por mês: nesses blocos entram os meses "
                                  "inteiros que o período toca. Produção, procedimentos, pacientes e dias úteis seguem exatamente os dias escolhidos."]
+
+    for chave, mes in meses.items():
+        recorte = per if per and chave == per.chave else pc.Periodo(chave, chave)
+        mes["emitidas_klingo"] = faturas_por_emissao(abas[ABA_FAT], recorte, hoje)
 
     arq = arquivo_dados()
     dados_em = datetime.fromtimestamp(arq.stat().st_mtime) if arq.exists() else datetime.now()
